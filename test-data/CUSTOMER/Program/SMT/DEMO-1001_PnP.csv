@@ -1,0 +1,5 @@
+Ref,Part,Side
+R1,10K 0603,Top
+R2,10K 0603,Top
+C1,100nF 0402,Top
+U1,LED-DRV-8,Top

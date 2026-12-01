@@ -1,0 +1,4 @@
+Inspection checklist — DEMO-1001
+[ ] Solder joints inspected
+[ ] Polarity of D1 verified
+[ ] Label applied

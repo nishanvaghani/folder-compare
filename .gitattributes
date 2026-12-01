@@ -1,0 +1,20 @@
+# Source files: stored with LF, checked out normalised.
+* text=auto eol=lf
+
+# Windows scripts need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Demo data must stay byte-exact (PDF offsets, deliberate CRLF in text files, binary formats).
+test-data/** -text
+
+# Binary files.
+*.ico binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary
+*.xls binary
+*.xlsx binary
+*.docx binary
+*.exe binary

@@ -1,0 +1,4 @@
+From: purchasing@example.com
+Subject: DEMO-1001 changes
+
+Please use R3 = 4K7 and rotate U1 by 90 degrees.

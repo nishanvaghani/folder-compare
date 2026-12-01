@@ -1,0 +1,173 @@
+# Changelog — Folder Compare
+
+All notable changes, newest first. Each entry records **what** changed, **why**, **how** it was implemented,
+the **files** involved and how it was **verified**, so the implementation flow of every feature can be traced later.
+
+Versioning: `MAJOR.MINOR.PATCH` — MAJOR for breaking changes (data/config format), MINOR for new features,
+PATCH for fixes. The installer version is set with `installer\build.ps1 -Version`.
+
+---
+
+## How to record a change
+
+Add an entry under **[Unreleased]** while working; when building a release, rename it to the version and date.
+
+```markdown
+### <Short feature / fix name>
+- **Type:** Added | Changed | Fixed | Removed | Security
+- **Why:** the problem or request (who reported it, example file/screenshot)
+- **What:** the behaviour the user now sees
+- **How:** implementation approach and key decisions (alternatives rejected and why)
+- **Files:** main files added/changed
+- **Verified:** tests added/run, manual checks, real files used
+- **Notes:** limitations, follow-ups
+```
+
+---
+
+## [Unreleased]
+
+### Published on GitHub
+- **Type:** Changed
+- **Why:** share the project publicly at github.com/nishanvaghani/folder-compare, with the installer as a download.
+- **What:** public repository; `FolderCompare-Setup.exe` attached to the GitHub release.
+- **How:** customer names, job numbers and local paths replaced with generic examples in the changelog, code comments and tests; Composer package renamed `nishanvaghani/folder-compare`; `.gitattributes` keeps demo data and binary files byte-exact (line-ending conversion would corrupt the demo PDF); installer rebuilt from the cleaned sources.
+- **Files:** `CHANGELOG.md`, `README.md`, `composer.json`, `composer.lock`, `src/Source/InputResolver.php`, `tests/Source/InputResolverTest.php`, `.gitattributes`, `.gitignore`
+- **Verified:** 58 tests pass; scan finds no customer references; 124 files (0.5 MB) staged, no `vendor/` or build output.
+
+---
+
+## Feature implementation flow (overview)
+
+```text
+0.1.0  original prototype: fixed folders, file list, Excel cell diff, copy
+  │
+0.2.0  stabilised: text-diff crash fixed, faster compare, filters, run.bat
+  │
+0.3.0  choose sources: upload folder/ZIP, web link, server path, download result
+  │
+0.4.0  local/Dropbox paths in one box + Dropbox "online-only" files
+  │
+0.5.0  restructured project (public/ src/ tests/) + every file format + Excel 4.0 + demo data
+  │
+0.6.0  "Compare two files" mode
+  │
+0.7.0  readable Excel row-by-row view
+  │
+1.0.0  one-click Windows installer
+  │
+1.0.1  Excel columns matched by header name, OPcache fix
+```
+
+---
+
+## [1.0.1] — 2026-12-01
+
+### Excel: columns matched by header name
+- **Type:** Fixed
+- **Why:** comparing two versions of a customer BOM (`…Rev 02.xlsx`) showed nonsense such as *MFG P/N: VENKEL → CR0402-16W-1001FT*. One file had an extra empty column before `MFG`, so all manufacturer columns were one letter further right; columns were matched by letter (H ↔ H). Many rows also showed as New/Removed because `reference_designator` (underscore) was not recognised as the row identifier.
+- **What:** columns are paired by header name wherever they are; repeated headers (`MFG`, `MFG P/N`) by occurrence and shown as "MFG (2)"; columns present in only one file are listed; a blue note explains when the layout differs; the header row is no longer compared as data.
+- **How:** `SheetRowDiff` detects the header row on each side separately → builds match keys (`normalised name + occurrence`, untitled columns by order) → merges the column order (CUSTOMER order, MASTER-only columns inserted after their left neighbour) → re-keys rows from letters to match keys before row alignment. Falls back to letter matching when one side has no header. Identifier column chosen by normalised name (ref des → item number → part number → MPN) and must be ≥60 % filled, ≥90 % unique and not plain line numbers.
+- **Files:** `src/Diff/SheetRowDiff.php`, `public/assets/js/excel-view.js` (layout note, column letters "H → I"), `public/assets/css/app.css`, `tests/Diff/SheetRowDiffTest.php`, `tests/Diff/DiffServiceTest.php`
+- **Verified:** 58 PHPUnit tests (new: shifted empty column, columns only in one file, line numbers not used as identifier). Real files: Dropbox vs Desktop copy → 0 changes (12 columns moved, explained); history vs current → exactly 2 changed rows (C26, R62) instead of 547 cell differences.
+
+### Installer: OPcache conflict between PHP copies
+- **Type:** Fixed
+- **Why:** the build self-test failed with *"Opcode handlers are unusable due to ASLR"* while the installed 1.0.0 was running — Windows OPcache shares memory between processes of the same PHP build. Would also hit users during updates.
+- **How:** `FolderCompare.exe` passes a private `opcache.cache_id` per installation and `opcache.file_cache` in the program folder (replaced on update); `php.ini` sets `opcache.file_cache_fallback=1`. Build self-test uses its own cache id and now waits until the server answers (up to 15 s) instead of a fixed delay.
+- **Files:** `installer/src/Launcher.cs`, `installer/php.ini`, `installer/build.ps1`
+- **Verified:** build self-test passes while the installed 1.0.0 is running.
+
+---
+
+## [1.0.0] — 2026-12-01
+
+### One-click Windows installer
+- **Type:** Added
+- **Why:** non-technical users must install the app on other PCs without PHP, Composer or command lines.
+- **What:** `FolderCompare-Setup.exe` (~16 MB): Install → Finish; per-user (no admin rights); Start-menu and desktop shortcuts; entry in Settings → Apps; `/silent` for IT. `FolderCompare.exe` starts the bundled PHP server hidden on `127.0.0.1:47815`, opens the app in an Edge app window (fallback: default browser), tray icon with Open / Quit, single instance. Uninstall removes program, data (except own `config.php`), shortcuts and registry entry.
+- **How:** C# 5 / .NET Framework 4.8 compiled with the `csc.exe` that ships with Windows (no extra tooling). Payload (app with production `vendor/`, trimmed PHP with 7 extensions + app-local VC++ runtime, demo data) embedded as a resource in the setup exe; extracted with zip-slip protection. App gets `FOLDER_COMPARE_DESKTOP=1` and `FOLDER_COMPARE_DATA`; `config/config.php` reads overrides from the data folder; `src/bootstrap.php` rejects foreign `Host` headers in desktop mode (DNS-rebinding protection).
+- **Files:** `installer/build.ps1`, `installer/src/Setup.cs`, `installer/src/Launcher.cs`, `installer/src/Common.cs`, `installer/php.ini`, `installer/make-icon.ps1`, `installer/assets/app.ico`, `public/assets/favicon.png`, `config/config.php`, `src/bootstrap.php`, `.gitignore`
+- **Verified:** silent install (3 s, 860 files) → app start without console window → demo compare, Excel and PDF diffs via the bundled PHP → not reachable from the network → second launch reuses the instance → silent uninstall removes everything. Setup window checked by screenshot.
+- **Notes:** the installer is not code-signed (SmartScreen warning on first run).
+
+---
+
+## [0.7.0] — 2026-11-30
+
+### Readable Excel comparison (row by row)
+- **Type:** Changed
+- **Why:** the cell-by-cell list (e.g. 858 differences for Rev E2 vs Rev F of a customer BOM) was unreadable for non-technical users; one inserted row made every cell below it "changed".
+- **What:** plain-English summary, one line per row identified by its designator, New / Removed / Changed colours, a **What changed** column (~~old~~ → **new**), filters, sheet tabs, unchanged rows and all columns on request; the old cell list kept under *Advanced*.
+- **How:** new `SheetRowDiff`: header detection → identifier column → row alignment with `sebastian/diff` LCS on row signatures → pairing of removed/added rows by identifier or ≥50 % equal values. Frontend renderer split into `excel-view.js`.
+- **Files:** `src/Diff/SheetRowDiff.php`, `src/Diff/ExcelDiff.php`, `public/assets/js/excel-view.js`, `public/assets/js/diff-viewer.js`, `public/assets/css/app.css`, `tests/Diff/SheetRowDiffTest.php`
+- **Verified:** real customer BOM: 858 cell differences → 6 new, 6 removed, 33 changed, 125 unchanged rows; rendering checked in headless Edge screenshots.
+
+---
+
+## [0.6.0] — 2026-11-30
+
+### Compare two individual files
+- **Type:** Added
+- **What:** second mode *Compare two files*: File A / File B by path, link or upload; different names and formats allowed; Swap; identical files reported.
+- **How:** `FileSelection` (session) + `SelectedFile`; uploads reuse the chunked folder upload with `target: file`; `DiffService::diffFiles()` tries viewers for both extensions; `api/files.php`; image previews via `api/file.php?mode=selected`; shared `upload.js`; diff viewer split into load/render; mode switch kept in the URL hash (`#files`).
+- **Files:** `src/Source/FileSelection.php`, `src/Source/SelectedFile.php`, `src/Source/SourceController.php`, `src/Diff/DiffService.php`, `public/api/files.php`, `public/assets/js/files.js`, `public/assets/js/upload.js`, `templates/partials/file-card.php`, `templates/index.php`
+- **Verified:** tests for different names/formats and identical files; live API checks (PDF, Word, image, upload, swap, a real customer BOM); page loaded in headless Edge without JavaScript errors.
+
+---
+
+## [0.5.0] — 2026-11-30
+
+### Project restructured
+- **Type:** Changed
+- **What:** flat PHP files replaced by `public/` (web root), `src/` (PSR-4 classes), `config/`, `templates/`, `tests/`, ES-module JavaScript; `run.bat` serves `public/` only.
+- **How:** `Application` service container, `Http\Api` runner (CSRF + JSON errors), `AppException` for user-facing errors, typed `Config`, `Side` enum, PHPUnit suite.
+- **Notes:** XAMPP URL is now `…/folder-comparison-php/public/` (root `index.php` redirects).
+
+### Every file format shows its differences
+- **Type:** Added
+- **Why:** user request — no "no viewer for this format" messages.
+- **How:** `DiffService` viewer chain with fallbacks; PDF via `smalot/pdfparser`; Office/OpenDocument XML text; RTF stripper; ZIP entry diff; image dimensions + browser pixel overlay; universal `BinaryDiff` (embedded ASCII/UTF-16 strings + hex rows); UTF-16 / Windows-1252 text decoding.
+- **Files:** `src/Diff/*`, `src/Diff/Extractor/*`, `public/api/file.php`, `public/assets/js/diff-viewer.js`
+
+### Excel 4.0 (.XLS) files
+- **Type:** Fixed
+- **Why:** a customer `.XLS` BOM failed with "Unable to identify a reader" — it is an Excel 4.0 (BIFF4) file, unsupported by PhpSpreadsheet.
+- **How:** `LegacyXlsReader` reads BIFF2–4 records (numbers, labels, RK, booleans, formula results); formulas compared by saved results when one side is legacy; single-sheet workbooks compared even if the sheet was renamed; unreadable "Excel" files fall back to text/binary.
+
+### Demo data
+- **Type:** Changed
+- **What:** real customer files moved out of the project (kept outside the repository); `test-data/` generated with fictional product DEMO-1001 covering every status and format (`composer demo-data`).
+- **Files:** `src/Demo/DemoDataGenerator.php`, `bin/generate-demo-data.php`
+
+---
+
+## [0.4.0] — 2026-11-30
+
+### Local and Dropbox paths, online-only files
+- **Type:** Added
+- **What:** one *Folder path / URL* box accepts `D:\…`, quoted paths, `\\server\share`, `file:///`, local ZIP files and web links. Dropbox/OneDrive *online-only* files get their own status and a *Download online-only files & compare* button.
+- **How:** input detection (`InputResolver`); cloud placeholders detected as entries that are neither file nor folder on Windows; downloaded by reading them through PowerShell/.NET, which makes the sync client fetch them.
+- **Verified:** a real local job folder vs its Dropbox copy (28 online-only files downloaded, then 28 identical, 1 different, 25 missing).
+
+---
+
+## [0.3.0] — 2026-11-30
+
+### Choose sources: upload, ZIP, web link, server path
+- **Type:** Added
+- **How:** chunked raw uploads (bypass PHP upload limits); safe ZIP extraction; SSRF-protected URL downloader (Dropbox/Google Drive link conversion); workspace containers with TTL; *Download CUSTOMER (.zip)*.
+
+---
+
+## [0.2.0] — 2026-11-30
+
+### First improvements
+- **Type:** Fixed / Changed
+- **What:** text diff crashed for every text file (`sebastian/diff` 5+ requires an output builder) — fixed with 3-line context; hashing skipped when sizes differ; `desktop.ini`, `Thumbs.db`, Office lock files ignored; PHP warnings no longer break JSON; session lock released early; status filters, search, copy failures shown on the page; `run.bat`.
+
+---
+
+## [0.1.0] — before 2026-11-30
+
+Original prototype: compare two fixed folders from `config.php` by SHA-256, list identical/different/missing/extra files, Excel cell-by-cell comparison, line diff for text, copy MASTER → CUSTOMER with verification, CSRF protection.

@@ -1,0 +1,3 @@
+# Apache/XAMPP: only public/ is meant to be reachable from the browser.
+Options -Indexes
+RedirectMatch 403 ^/?(.*/)?(config|src|templates|tests|vendor|test-data)(/|$)
