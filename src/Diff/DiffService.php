@@ -28,6 +28,17 @@ final class DiffService
     private const EXCEL_EXTENSIONS = ['xlsx', 'xlsm', 'xltx', 'xltm', 'xls', 'xlt', 'ods'];
 
     /**
+     * Container/binary formats whose raw bytes are never readable text. (".xls" is not listed:
+     * many tools export HTML or tab-separated text with that extension.)
+     */
+    private const NEVER_TEXT_EXTENSIONS = [
+        'pdf', 'xlsx', 'xlsm', 'xltx', 'xltm', 'xlsb', 'ods',
+        'docx', 'docm', 'dotx', 'pptx', 'pptm', 'ppsx', 'vsdx', 'odt', 'odp', 'odg',
+        'zip', 'jar', 'war', 'apk', 'nupkg', 'vsix', 'xpi', 'epub', 'kmz', '3mf', 'rar', '7z',
+        'png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'ico', 'avif', 'tif', 'tiff',
+    ];
+
+    /**
      * @param list<TextExtractor> $extractors
      */
     public function __construct(
@@ -131,8 +142,12 @@ final class DiffService
         if ($matches(ImageDiff::EXTENSIONS)) {
             $viewers['Image'] = $this->image->compare(...);
         }
-        // Any other extension may still be text (Gerber, CSV, PnP, XML, code, ...).
-        $viewers['Text'] = $this->text->compare(...);
+        // Any other extension may still be text (Gerber, CSV, PnP, XML, code, ...). Formats that are
+        // never plain text skip this: their raw bytes (PDF operators, ZIP data) mean nothing to a reader,
+        // so they go straight to the binary view (embedded text + hex) instead.
+        if (!$matches(self::NEVER_TEXT_EXTENSIONS)) {
+            $viewers['Text'] = $this->text->compare(...);
+        }
 
         return $viewers;
     }

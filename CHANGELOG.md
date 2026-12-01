@@ -27,6 +27,12 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 
 ## [Unreleased]
 
+_Nothing yet._
+
+---
+
+## [1.0.2] — 2026-12-01
+
 ### Published on GitHub
 - **Type:** Changed
 - **Why:** share the project publicly at github.com/nishanvaghani/folder-compare, with the installer as a download.
@@ -34,6 +40,15 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 - **How:** customer names, job numbers and local paths replaced with generic examples in the changelog, code comments and tests; Composer package renamed `nishanvaghani/folder-compare`; `.gitattributes` keeps demo data and binary files byte-exact (line-ending conversion would corrupt the demo PDF); installer rebuilt from the cleaned sources.
 - **Files:** `CHANGELOG.md`, `README.md`, `composer.json`, `composer.lock`, `src/Source/InputResolver.php`, `tests/Source/InputResolverTest.php`, `.gitattributes`, `.gitignore`
 - **Verified:** 58 tests pass; scan finds no customer references; 124 files (0.5 MB) staged, no `vendor/` or build output.
+
+### All-formats test, scanned PDF fallback
+- **Type:** Fixed
+- **Why:** the user asked whether every file format had been tested — only about half had been.
+- **What:** a PDF without a text layer (scanned drawing) now shows the binary view (embedded text + hex differences) with a clear note, instead of raw PDF drawing operators in the text viewer.
+- **How:** `DiffService` no longer offers the text fallback for formats that are never plain text (PDF, OOXML/OpenDocument, ZIP-based, archives, images). `.xls` keeps it, because HTML/tab-separated exports use that extension.
+- **Files:** `src/Diff/DiffService.php`, `tests/Diff/DiffServiceTest.php`
+- **Verified:** generated MASTER/CUSTOMER pairs for 26 formats not covered before — xls (BIFF8), xlsm, ods, csv, pptx, docm, odt, odp, vsdx, UTF-16 and Windows-1252 text, xml, drill file, jpg, gif, bmp, webp, jar, epub, doc, xlsb, rar, 7z, scanned PDF, empty file, no extension: 26/26 use the expected viewer and show the actual change. 59 PHPUnit tests pass.
+- **Notes:** doc, xlsb, rar and 7z were synthetic files with the right file signatures (no tools on this PC create real ones); they correctly use the binary view.
 
 ---
 
@@ -57,6 +72,8 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 1.0.0  one-click Windows installer
   │
 1.0.1  Excel columns matched by header name, OPcache fix
+  │
+1.0.2  published on GitHub, all formats tested, scanned-PDF fallback
 ```
 
 ---

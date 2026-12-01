@@ -143,6 +143,20 @@ final class DiffServiceTest extends TestCase
         self::assertStringContainsString('+damaged workbook rev2', $result['strings_diff']);
     }
 
+    /** A PDF without a text layer must not be shown as raw PDF operators in the text viewer. */
+    public function testScannedPdfFallsBackToBinaryViewNotRawPdfText(): void
+    {
+        $pdf = fn (string $color) => "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+            . "2 0 obj\n<< /Length 30 >>\nstream\nq $color rg 72 600 200 100 re f Q\nendstream\nendobj\n%%EOF\n";
+        $master = $this->makeFolder(['scan.pdf' => $pdf('0 0 0')]);
+        $customer = $this->makeFolder(['scan.pdf' => $pdf('1 0 0')]);
+
+        $result = $this->service()->diff($master, $customer, 'scan.pdf');
+
+        self::assertSame('binary', $result['type']);
+        self::assertStringContainsString('PDF text viewer could not be used', $result['notice']);
+    }
+
     public function testUnknownBinaryFormatStillShowsDifferences(): void
     {
         $master = $this->makeFolder(['model.xyz' => "\x00\x01HEADER\x00part-A-rev1\x00\xFF"]);
