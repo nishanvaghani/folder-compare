@@ -136,11 +136,43 @@ namespace FolderCompare
                     if (Directory.Exists(path)) Directory.Delete(path, true);
                     return;
                 }
+                catch (PathTooLongException)
+                {
+                    break; // retrying will not help; use the long-path delete below
+                }
                 catch (Exception)
                 {
                     System.Threading.Thread.Sleep(400); // files may still be locked by a stopping process
                 }
             }
+            if (Directory.Exists(path)) DeleteLongPathDirectory(path);
+        }
+
+        /// <summary>
+        /// Deletes a folder that contains paths longer than 260 characters (which .NET Framework
+        /// cannot delete), using cmd's rd with the \\?\ long-path prefix.
+        /// </summary>
+        public static void DeleteLongPathDirectory(string path)
+        {
+            try
+            {
+                ProcessStartInfo info = new ProcessStartInfo("cmd.exe", "/c rd /s /q \"" + LongPath(path) + "\"");
+                info.CreateNoWindow = true;
+                info.UseShellExecute = false;
+                info.WorkingDirectory = Path.GetTempPath();
+                using (Process process = Process.Start(info))
+                {
+                    process.WaitForExit(60000);
+                }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>"C:\x" -> "\\?\C:\x" (long-path form for Win32 tools).</summary>
+        public static string LongPath(string path)
+        {
+            string full = Path.GetFullPath(path);
+            return full.StartsWith(@"\\?\") ? full : @"\\?\" + full;
         }
     }
 }

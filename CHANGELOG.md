@@ -31,6 +31,18 @@ _Nothing yet._
 
 ---
 
+## [1.0.3] — 2026-12-01
+
+### Installer: update failed with "Please close Folder Compare"
+- **Type:** Fixed
+- **Why:** updating 1.0.1 → 1.0.2 failed although the app was not running. The OPcache file cache added in 1.0.1 (`cache\opcache\…`) mirrors the full source path of every PHP file, creating 67 paths of up to 286 characters — over Windows' 260-character limit, which .NET Framework's `Directory.Delete` cannot remove. Setup then reported the misleading "close Folder Compare" message, after the program files had already been deleted (broken install until a successful update).
+- **What:** updates and uninstall complete again; no more over-long paths are created.
+- **How:** (1) removed `opcache.file_cache` — the private per-installation `opcache.cache_id` alone prevents the original ASLR conflict, because only one server runs per installation and it is stopped before updates; (2) `Installation.TryDeleteDirectory` falls back to `cmd rd /s /q "\\?\path"` (long-path form), also used by the uninstaller, so existing 1.0.1/1.0.2 installs with the cache folder update cleanly; (3) clearer error message naming the folder.
+- **Files:** `installer/src/Common.cs`, `installer/src/Launcher.cs`, `installer/src/Setup.cs`, `installer/php.ini`, `installer/build.ps1`
+- **Verified:** see the 1.0.3 release check (repair of the broken install on the reporting PC, update over a simulated 1.0.2 long-path cache, app start).
+
+---
+
 ## [1.0.2] — 2026-12-01
 
 ### Published on GitHub
@@ -74,6 +86,8 @@ _Nothing yet._
 1.0.1  Excel columns matched by header name, OPcache fix
   │
 1.0.2  published on GitHub, all formats tested, scanned-PDF fallback
+  │
+1.0.3  installer update fix (over-long OPcache paths)
 ```
 
 ---

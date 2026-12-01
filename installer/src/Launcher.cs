@@ -155,14 +155,12 @@ namespace FolderCompare
             args.Append(" -d ").Append(Quote("extension_dir=" + Path.Combine(phpDir, "ext")));
             args.Append(" -d ").Append(Quote("error_log=" + Path.Combine(Path.Combine(data, "logs"), "php-error.log")));
             args.Append(" -d ").Append(Quote("session.save_path=" + Path.Combine(data, "sessions")));
-            // OPcache on Windows: a private cache per installation (other PHP copies of the same
-            // build would otherwise share memory and fail with "Opcode handlers are unusable due to
-            // ASLR"), backed by a file cache in the program folder (replaced on every update).
-            string opcacheDir = Path.Combine(Path.Combine(InstallDir, "cache"), "opcache");
-            Directory.CreateDirectory(opcacheDir);
+            // OPcache on Windows: a private shared-memory cache per installation. Other PHP copies of
+            // the same build would otherwise attach to it and fail with "Opcode handlers are unusable
+            // due to ASLR". Only one server runs per installation (single-instance launcher, stopped
+            // before updates). No opcache.file_cache: it mirrors full source paths and creates
+            // paths longer than Windows' 260-character limit (broke updates in 1.0.1/1.0.2).
             args.Append(" -d ").Append(Quote("opcache.cache_id=FolderCompare-" + ((uint)InstallDir.ToLowerInvariant().GetHashCode()).ToString("x8")));
-            args.Append(" -d ").Append(Quote("opcache.file_cache=" + opcacheDir));
-            args.Append(" -d opcache.file_cache_fallback=1");
             args.Append(" -S 127.0.0.1:").Append(port);
             args.Append(" -t ").Append(Quote(Path.Combine(appDir, "public")));
 
@@ -397,7 +395,7 @@ namespace FolderCompare
 
             // This program runs from the folder being removed: delete it after we exit.
             ProcessStartInfo cleanup = new ProcessStartInfo("cmd.exe",
-                "/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"" + installDir + "\"");
+                "/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"" + Installation.LongPath(installDir) + "\"");
             cleanup.CreateNoWindow = true;
             cleanup.UseShellExecute = false;
             cleanup.WorkingDirectory = Path.GetTempPath();

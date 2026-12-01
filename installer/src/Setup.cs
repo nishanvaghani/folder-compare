@@ -65,7 +65,11 @@ namespace FolderCompare
             // Update: stop the running app and replace the program files (user data is kept).
             Installation.StopRunning(InstallDir);
             Installation.TryDeleteDirectory(InstallDir);
-            if (Directory.Exists(InstallDir)) throw new Exception("Please close Folder Compare and try again.");
+            if (Directory.Exists(InstallDir))
+            {
+                throw new Exception("The previous version could not be removed from " + InstallDir +
+                    ". Close Folder Compare and any window or program using that folder, then try again.");
+            }
 
             string demoDir = Path.Combine(Installation.DataDir, "Demo");
             bool installDemo = !Directory.Exists(demoDir);

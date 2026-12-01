@@ -105,13 +105,12 @@ foreach ($m in 'curl', 'fileinfo', 'gd', 'mbstring', 'openssl', 'zip', 'Zend OPc
 $testData = Join-Path $build 'selftest-data'
 if (Test-Path $testData) { Remove-Item $testData -Recurse -Force }
 Copy-Tree (Join-Path $stage 'demo') (Join-Path $testData 'Demo')
-New-Item -ItemType Directory -Force (Join-Path $testData 'sessions'), (Join-Path $testData 'logs'), (Join-Path $testData 'opcache') | Out-Null
+New-Item -ItemType Directory -Force (Join-Path $testData 'sessions'), (Join-Path $testData 'logs') | Out-Null
 $port = Get-Random -Minimum 49200 -Maximum 49900
 $env:FOLDER_COMPARE_DESKTOP = '1'; $env:FOLDER_COMPARE_DATA = $testData
 $server = Start-Process (Join-Path $php 'php.exe') -WorkingDirectory $app -WindowStyle Hidden -PassThru -ArgumentList @(
     '-c', "`"$(Join-Path $php 'php.ini')`"", '-d', "`"extension_dir=$(Join-Path $php 'ext')`"",
     '-d', "`"session.save_path=$(Join-Path $testData 'sessions')`"", '-d', 'opcache.cache_id=FolderCompare-selftest',
-    '-d', "`"opcache.file_cache=$(Join-Path $testData 'opcache')`"", '-d', 'opcache.file_cache_fallback=1',
     '-S', "127.0.0.1:$port", '-t', "`"$(Join-Path $app 'public')`"")
 Remove-Item Env:FOLDER_COMPARE_DESKTOP, Env:FOLDER_COMPARE_DATA
 try {

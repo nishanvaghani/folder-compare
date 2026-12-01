@@ -4,7 +4,7 @@ Compare a **MASTER** folder with a **CUSTOMER** folder — or any two files — 
 
 Built for engineering / BOM work: Excel BOMs are compared **row by row** (matched by reference designator, columns matched by name), and PDF, Word, Gerber, images, ZIP and any other format show their real differences.
 
-- **Current version:** 1.0.2 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
+- **Current version:** 1.0.3 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
 
 ---
 
