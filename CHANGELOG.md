@@ -31,6 +31,19 @@ _Nothing yet._
 
 ---
 
+## [1.1.0] — 2026-12-09
+
+### Excel BOMs: important changes highlighted, minor ones folded away
+- **Type:** Added
+- **Why:** comparing a customer BOM, Rev B → Rev C, still showed noise: for U801 the same approved parts had only moved between the Manufacturer and Alt Mfg columns (plus packaging suffixes `-T`, `#PBF`/`#TPBF` and Intersil → Renesas), yet it showed 5 changes; U703 changed only its library name (DesignItemId). Users asked to see the changes that actually matter.
+- **What:** every change gets a level — **Important** (main part replaced or approved part removed, designator, quantity, value/part number, new/removed rows), **Review** (new alternate, description …) or **Minor** (same parts reordered, alternate became main part, packaging/ordering suffix, manufacturer renamed for the same part number, library/footprint name, cost, distributor, capitalisation/spacing). The view opens on **Needs review**; minor changes are folded into "+ n minor changes"; a **Minor only** filter, level badges per row, a summary line ("3 important, 8 to review and 2 minor") and "Most changes are in" now counting only changes that matter (approved-part changes as one entry).
+- **How:** new `ChangeClassifier`: pairs manufacturer and part-number columns into approved-source slots by header name (Manufacturer/Manufacturer PN, Alt Mfg n/Alt Mfg n PN, MFG/MFG P/N (n), MPN), compares a row's sources as a set matched by normalised part number (exact, then packaging-suffix variants), then rates the remaining fields by header name. `SheetRowDiff` adds `level`/`items` to changed rows and `change_levels` per sheet; `excel-view.js` renders the items.
+- **Files:** `src/Diff/ChangeClassifier.php`, `src/Diff/SheetRowDiff.php`, `public/assets/js/excel-view.js`, `public/assets/css/app.css`, `tests/Diff/ChangeClassifierTest.php`
+- **Verified:** 66 PHPUnit tests (7 new, built from the real BOM rows). Real customer BOM, Rev B → Rev C: 13 changed rows → 3 important (BAT701 battery replaced, J301 quantity 4 → 3, U503 553MILFT removed), 8 to review, 2 minor (U703, U801); screenshot checked in headless Edge.
+- **Notes:** the rules (which headers count as important / minor, which suffixes are packaging codes) are constants at the top of `ChangeClassifier.php`. `553MILFT` vs `553MLFT` stays a real difference.
+
+---
+
 ## [1.0.3] — 2026-12-01
 
 ### Installer: update failed with "Please close Folder Compare"
@@ -88,6 +101,8 @@ _Nothing yet._
 1.0.2  published on GitHub, all formats tested, scanned-PDF fallback
   │
 1.0.3  installer update fix (over-long OPcache paths)
+  │
+1.1.0  Excel: important / review / minor levels, approved parts compared as a set
 ```
 
 ---

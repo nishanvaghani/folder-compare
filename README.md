@@ -4,7 +4,7 @@ Compare a **MASTER** folder with a **CUSTOMER** folder — or any two files — 
 
 Built for engineering / BOM work: Excel BOMs are compared **row by row** (matched by reference designator, columns matched by name), and PDF, Word, Gerber, images, ZIP and any other format show their real differences.
 
-- **Current version:** 1.0.3 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
+- **Current version:** 1.1.0 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
 
 ---
 
@@ -71,7 +71,8 @@ Choose **File A** (MASTER) and **File B** (CUSTOMER) by path, web link or upload
 - 🟢 **New** row, 🔴 **Removed** row, 🟡 **Changed** row with a **What changed** column: ~~old value~~ → **new value**.
 - Inserted or deleted rows do **not** make the rows below look changed.
 - Columns are matched by **header name**, so an extra or moved column does not create false differences; a blue note lists columns that moved or exist in only one file.
-- Filters: All changes / New / Removed / Changed, *Show unchanged rows*, *Show all spreadsheet columns*; one tab per worksheet.
+- Every change is rated **Important** (main part replaced, approved part removed, designator, quantity, new/removed rows), **Review** (new alternate, description) or **Minor** (same approved parts reordered between Manufacturer / Alt columns, packaging codes such as `-T` / `#PBF`, manufacturer renamed for the same part number, library name, cost). Approved parts are compared as a set, by part number. Minor changes are folded into "+ n minor changes".
+- Filters: **Needs review** (default) / All changes / New / Removed / Changed / Minor only, *Show unchanged rows*, *Show all spreadsheet columns*; one tab per worksheet.
 - **Advanced** (bottom): the technical cell-by-cell list by cell address.
 
 ---
@@ -139,7 +140,7 @@ src/                           application code (namespace App\, PSR-4)
   Security/    Csrf, PathGuard (path validation)
   Filesystem/  FolderScanner, IgnoreRules, FileHasher
   Compare/     FolderComparator, FileCopier, FileStatus
-  Diff/        DiffService (viewer chain), ExcelDiff, SheetRowDiff, LegacyXlsReader,
+  Diff/        DiffService (viewer chain), ExcelDiff, SheetRowDiff, ChangeClassifier, LegacyXlsReader,
                TextDiff, ArchiveDiff, ImageDiff, BinaryDiff, Extractor/ (PDF, Office, RTF)
   Source/      SourceController, SourceManager, FileSelection, InputResolver,
                Side, FolderSource, SelectedFile

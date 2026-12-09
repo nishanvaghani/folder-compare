@@ -75,19 +75,27 @@ function sheetPanel(sheet) {
         return panel;
     }
 
-    // Filters
-    const view = {status: 'all', showUnchanged: false, allColumns: false, limit: PAGE_SIZE};
+    // Filters. "Needs review" (default) hides rows whose only changes are minor.
+    const levels = sheet.change_levels || {high: counts.changed, medium: 0, low: 0};
+    const reviewCount = counts.added + counts.removed + levels.high + levels.medium;
+    const view = {status: levels.low ? 'review' : 'all', showUnchanged: false, allColumns: false, limit: PAGE_SIZE};
     const filters = el('div', {className: 'xl-filters'});
-    const chip = (status, text, count) => {
-        const button = el('button', {type: 'button', className: `chip xl-chip-${status}`, textContent: `${text} (${count})`});
+    const chip = (status, text, count, title = '') => {
+        const button = el('button', {type: 'button', className: `chip xl-chip-${status}`, textContent: `${text} (${count})`, title});
         button.dataset.status = status;
         button.addEventListener('click', () => { view.status = status; view.limit = PAGE_SIZE; draw(); });
         return button;
     };
+    if (levels.low) {
+        filters.append(chip('review', 'Needs review', reviewCount, 'New, removed and changed rows, without rows whose only changes are minor'));
+    }
     filters.append(chip('all', 'All changes', changeCount));
     if (counts.added) filters.append(chip('added', 'New rows', counts.added));
     if (counts.removed) filters.append(chip('removed', 'Removed rows', counts.removed));
     if (counts.changed) filters.append(chip('changed', 'Changed rows', counts.changed));
+    if (levels.low) {
+        filters.append(chip('minor', 'Minor only', levels.low, 'Rows with only minor changes: reordered approved sources, packaging codes, manufacturer names, library names, cost'));
+    }
     const unchangedBox = el('input', {type: 'checkbox'});
     unchangedBox.addEventListener('change', () => { view.showUnchanged = unchangedBox.checked; draw(); });
     if (!sheet.unchanged_omitted && counts.same) {
@@ -103,8 +111,13 @@ function sheetPanel(sheet) {
 
     function draw() {
         filters.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.status === view.status));
-        const rows = sheet.rows.filter(row =>
-            row.status === 'same' ? view.showUnchanged && view.status === 'all' : view.status === 'all' || row.status === view.status);
+        const rows = sheet.rows.filter(row => {
+            if (row.status === 'same') return view.showUnchanged && view.status === 'all';
+            if (view.status === 'all') return true;
+            if (view.status === 'review') return row.level !== 'low';
+            if (view.status === 'minor') return row.level === 'low';
+            return row.status === view.status;
+        });
         tableHolder.replaceChildren(rowTable(sheet, rows.slice(0, view.limit), view.allColumns));
         if (rows.length > view.limit) {
             const more = el('button', {type: 'button', className: 'btn-secondary xl-more',
@@ -133,8 +146,18 @@ function headline(sheet) {
         return el('p', {className: 'xl-headline', textContent: '✔ No differences in this sheet.'});
     }
     const joined = parts.flatMap((part, i) => [i === 0 ? '' : i === parts.length - 1 ? ' and ' : ', ', part]);
-    return el('p', {className: 'xl-headline'}, 'Compared with MASTER, CUSTOMER has ', ...joined,
+    const line = el('p', {className: 'xl-headline'}, 'Compared with MASTER, CUSTOMER has ', ...joined,
         `. ${plural(counts.same, 'row')} ${counts.same === 1 ? 'is' : 'are'} unchanged.`);
+
+    const levels = sheet.change_levels;
+    if (!levels || !counts.changed) return line;
+    const levelParts = [];
+    if (levels.high) levelParts.push(el('strong', {className: 'txt-removed', textContent: `${levels.high} important`}));
+    if (levels.medium) levelParts.push(el('strong', {className: 'txt-changed', textContent: `${levels.medium} to review`}));
+    if (levels.low) levelParts.push(el('strong', {className: 'txt-minor', textContent: `${levels.low} minor`}));
+    const joinedLevels = levelParts.flatMap((part, i) => [i === 0 ? '' : i === levelParts.length - 1 ? ' and ' : ', ', part]);
+    return el('div', {}, line, el('p', {className: 'xl-levels'}, `Of the ${plural(counts.changed, 'changed row')}: `, ...joinedLevels,
+        levels.low ? ' (minor = same approved parts reordered, packaging codes, manufacturer names, library names, cost).' : '.'));
 }
 
 /** Explains when the two files have a different column layout. */
@@ -162,7 +185,10 @@ function legend() {
         el('span', {className: 'xl-legend-item row-added', textContent: 'New row (only in CUSTOMER)'}),
         el('span', {className: 'xl-legend-item row-removed', textContent: 'Removed row (only in MASTER)'}),
         el('span', {className: 'xl-legend-item row-changed'},
-            'Changed: ', el('del', {textContent: 'old value'}), ' → ', el('ins', {textContent: 'new value'})));
+            'Changed: ', el('del', {textContent: 'old value'}), ' → ', el('ins', {textContent: 'new value'})),
+        el('span', {className: 'xl-badge level-high', textContent: 'Important'}),
+        el('span', {className: 'xl-badge level-medium', textContent: 'Review'}),
+        el('span', {className: 'xl-badge level-low', textContent: 'Minor'}));
 }
 
 /* ---------- table ---------- */
@@ -185,9 +211,13 @@ function rowTable(sheet, rows, allColumns) {
 
     const body = rows.map(row => {
         const status = STATUS[row.status];
-        return el('tr', {className: status.css},
+        const badges = [el('span', {className: `xl-badge ${status.css}`, textContent: status.label})];
+        if (row.status === 'changed' && row.level) {
+            badges.push(el('span', {className: `xl-badge level-${row.level}`, textContent: LEVEL_LABEL[row.level]}));
+        }
+        return el('tr', {className: `${status.css} level-row-${row.level || 'none'}`},
             el('td', {className: 'xl-rownum', textContent: rowLabel(row), title: rowTitle(row)}),
-            el('td', {}, el('span', {className: `xl-badge ${status.css}`, textContent: status.label})),
+            el('td', {className: 'xl-badges'}, ...badges),
             ...(key ? [valueCell(row, key.col)] : []),
             whatChangedCell(row, titles, sheet.key_column),
             ...extra.map(c => valueCell(row, c.col)));
@@ -208,9 +238,79 @@ function columnTooltip(c) {
         .filter(Boolean).join(', ');
 }
 
-/** Plain-language description of a row: changed fields, or the contents of a new/removed row. */
+const LEVEL_LABEL = {high: 'Important', medium: 'Review', low: 'Minor'};
+
+/** "Renesas 553MILFT" */
+function source(s) {
+    return [s.mfg, s.pn].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' ');
+}
+
+/** One change of a row, as a list item (see ChangeClassifier for the kinds). */
+function changeItem(item) {
+    const li = el('li', {className: `xl-item level-${item.level}`});
+    const from = (a, b) => [el('del', {textContent: a}), el('span', {className: 'xl-arrow', textContent: ' → '}), el('ins', {textContent: b})];
+    switch (item.kind) {
+        case 'field':
+            li.append(el('strong', {textContent: item.title + ': '}));
+            if (item.old === '') li.append(el('ins', {textContent: item.new}), el('span', {className: 'xl-note', textContent: ' (added)'}));
+            else if (item.new === '') li.append(el('del', {textContent: item.old}), el('span', {className: 'xl-note', textContent: ' (cleared)'}));
+            else li.append(...from(item.old, item.new));
+            if (item.note) li.append(el('span', {className: 'xl-note', textContent: ` (${item.note})`}));
+            break;
+        case 'primary_replaced':
+            li.append(el('strong', {textContent: 'Main part replaced: '}), ...from(source(item.old), source(item.new)));
+            break;
+        case 'source_removed':
+            li.append(el('strong', {textContent: item.primary ? 'Main part removed: ' : 'Approved alternate removed: '}),
+                el('del', {textContent: source(item)}));
+            break;
+        case 'source_added':
+            li.append(el('strong', {textContent: item.primary ? 'New main part: ' : 'New approved alternate: '}),
+                el('ins', {textContent: source(item)}));
+            break;
+        case 'primary_changed':
+            li.append(el('strong', {textContent: 'Main part is now '}), source(item),
+                el('span', {className: 'xl-note', textContent: ' (it was already an approved alternate)'}));
+            break;
+        case 'reordered':
+            li.append(el('strong', {textContent: 'Approved parts reordered'}),
+                el('span', {className: 'xl-note', textContent: ' (same parts, different Manufacturer / Alt columns)'}));
+            break;
+        case 'pn_variant':
+            li.append(el('strong', {textContent: `Packaging / ordering code${item.mfg ? ' (' + item.mfg + ')' : ''}: `}),
+                ...from(item.old, item.new), el('span', {className: 'xl-note', textContent: ' (same part)'}));
+            break;
+        case 'mfg_renamed':
+            li.append(el('strong', {textContent: `Manufacturer name for ${item.pn}: `}), ...from(item.old, item.new),
+                el('span', {className: 'xl-note', textContent: ' (same part number)'}));
+            break;
+        default:
+            li.textContent = JSON.stringify(item);
+    }
+    return li;
+}
+
+/** Plain-language description of a row: rated changes, or the contents of a new/removed row. */
 function whatChangedCell(row, titles, keyColumn) {
     const list = el('ul', {className: 'xl-what-list'});
+
+    if (row.status === 'changed' && row.items) {
+        const main = row.items.filter(i => i.level !== 'low');
+        const minor = row.items.filter(i => i.level === 'low');
+        if (!main.length) {
+            // Only minor changes: show them, greyed.
+            minor.forEach(i => list.append(changeItem(i)));
+            return el('td', {className: 'xl-what'}, list);
+        }
+        main.forEach(i => list.append(changeItem(i)));
+        const cell = el('td', {className: 'xl-what'}, list);
+        if (minor.length) {
+            cell.append(el('details', {className: 'xl-minor'},
+                el('summary', {textContent: `+ ${minor.length} minor change${minor.length === 1 ? '' : 's'}`}),
+                el('ul', {className: 'xl-what-list'}, ...minor.map(changeItem))));
+        }
+        return cell;
+    }
 
     if (row.status === 'changed') {
         for (const [col, old] of Object.entries(row.old || {})) {

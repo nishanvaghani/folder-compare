@@ -64,12 +64,41 @@ final class SheetRowDiff
 
         $rows = $this->alignRows($old, $new, $keyColumn);
 
+        // Rate every change: important / review / minor (see ChangeClassifier).
+        $classifier = new ChangeClassifier($columns);
+        $levels = [ChangeClassifier::HIGH => 0, ChangeClassifier::MEDIUM => 0, ChangeClassifier::LOW => 0];
+        foreach ($rows as &$row) {
+            if ($row['status'] === 'changed') {
+                $before = $row['values'];
+                foreach ($row['old'] as $col => $value) {
+                    if ($value === '') {
+                        unset($before[$col]);
+                    } else {
+                        $before[$col] = $value;
+                    }
+                }
+                ['level' => $row['level'], 'items' => $row['items']] = $classifier->classify($before, $row['values']);
+                $levels[$row['level']]++;
+            } elseif ($row['status'] !== 'same') {
+                $row['level'] = ChangeClassifier::HIGH; // whole row added or removed
+            }
+        }
+        unset($row);
+
         $counts = ['added' => 0, 'removed' => 0, 'changed' => 0, 'same' => 0];
         $columnChanges = [];
         foreach ($rows as $row) {
             $counts[$row['status']]++;
-            foreach (array_keys($row['old'] ?? []) as $col) {
-                $columnChanges[$titles[$col]] = ($columnChanges[$titles[$col]] ?? 0) + 1;
+            // "Most changes are in": rows per field with a change that matters (minor ones left out);
+            // all approved-part changes (Manufacturer / Alt columns) count as one entry.
+            $fields = [];
+            foreach ($row['items'] ?? [] as $item) {
+                if ($item['level'] !== ChangeClassifier::LOW) {
+                    $fields[$item['kind'] === 'field' ? $item['title'] : 'Approved parts'] = true;
+                }
+            }
+            foreach (array_keys($fields) as $field) {
+                $columnChanges[$field] = ($columnChanges[$field] ?? 0) + 1;
             }
         }
         arsort($columnChanges);
@@ -86,6 +115,7 @@ final class SheetRowDiff
             'header_row' => ['master' => $oldHeader, 'customer' => $newHeader],
             'key_column' => $keyColumn,
             'counts' => $counts,
+            'change_levels' => $levels, // changed rows per level: high / medium / low
             'column_changes' => $columnChanges,
             'rows' => $rows,
             'unchanged_omitted' => $sameOmitted,
