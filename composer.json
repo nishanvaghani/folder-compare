@@ -1,8 +1,13 @@
 {
     "name": "nishanvaghani/folder-compare",
-    "description": "Compare MASTER and CUSTOMER folders, review file differences (text, Excel) and copy changes.",
+    "description": "Compare MASTER and CUSTOMER folders or two files - Excel BOMs row by row with important/minor change rating, PDF, Word, Gerber, images, ZIP - and copy changes.",
     "type": "project",
     "license": "proprietary",
+    "homepage": "https://github.com/nishanvaghani/folder-compare",
+    "support": {
+        "issues": "https://github.com/nishanvaghani/folder-compare/issues",
+        "source": "https://github.com/nishanvaghani/folder-compare"
+    },
     "require": {
         "php": ">=8.2",
         "ext-curl": "*",

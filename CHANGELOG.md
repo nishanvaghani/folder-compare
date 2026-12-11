@@ -27,7 +27,12 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 
 ## [Unreleased]
 
-_Nothing yet._
+### Documentation brought up to date
+- **Type:** Changed
+- **Why:** user request after the 1.1.0 release: README and related files still described the pre-release state (copy-only install, 58 tests, no publishing steps).
+- **What:** README — GitHub download link (`releases/latest`), 66 tests, Excel step 5 (change rating), installed-app OPcache note, release checklist with the public-repository check, `git push` + `gh release create` and the no-force-push rule, two new troubleshooting rows (failed update from 1.0.1/1.0.2, change folded away as Minor). `composer.json` — description, homepage and support links.
+- **Files:** `README.md`, `composer.json`, `CHANGELOG.md`
+- **Verified:** `composer validate`; links point to the existing repository and release.
 
 ---
 

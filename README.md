@@ -5,6 +5,7 @@ Compare a **MASTER** folder with a **CUSTOMER** folder — or any two files — 
 Built for engineering / BOM work: Excel BOMs are compared **row by row** (matched by reference designator, columns matched by name), and PDF, Word, Gerber, images, ZIP and any other format show their real differences.
 
 - **Current version:** 1.1.0 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
+- **Download (Windows):** [latest FolderCompare-Setup.exe](https://github.com/nishanvaghani/folder-compare/releases/latest) · **Source:** https://github.com/nishanvaghani/folder-compare
 
 ---
 
@@ -24,12 +25,13 @@ Built for engineering / BOM work: Excel BOMs are compared **row by row** (matche
 
 ## 1. Install on a Windows PC (end users)
 
-1. Copy **`installer\dist\FolderCompare-Setup.exe`** to the PC (USB stick, email, shared folder).
+1. Download **FolderCompare-Setup.exe** from the [latest release](https://github.com/nishanvaghani/folder-compare/releases/latest)
+   (or copy `installer\dist\FolderCompare-Setup.exe` from a build PC — USB stick, email, shared folder).
 2. Double-click it → **Install** → **Finish**.
 3. Folder Compare opens in its own window. Next time start it from the **Start menu** or the **desktop icon**.
 
 - Nothing else needs to be installed (PHP is included) and **no administrator rights** are needed.
-- **Update:** run a newer setup file and click **Update** — settings and data are kept.
+- **Update:** run a newer setup file and click **Update** — settings and data are kept. (Updating from 1.0.1 / 1.0.2 needs setup 1.0.3 or newer; older setups could fail — see Troubleshooting.)
 - **Remove:** Settings → Apps → Folder Compare → Uninstall.
 - If Windows shows *"Windows protected your PC"* (the file is not code-signed): **More info → Run anyway**.
 - While running, a Folder Compare icon sits in the taskbar tray: right-click → **Open** or **Quit**.
@@ -106,7 +108,7 @@ Open http://localhost:8000. `test-data/` holds fictional demo folders (product *
 
 | Command | Does |
 |---|---|
-| `composer test` | run the PHPUnit suite (`tests/`, 58 tests) |
+| `composer test` | run the PHPUnit suite (`tests/`, 66 tests) |
 | `composer serve` | start the development server on port 8000 |
 | `composer demo-data` | regenerate `test-data/` (delete `test-data/MASTER` and `CUSTOMER` first) |
 | `installer\build.ps1 -Version x.y.z` | build the Windows installer (section 8) |
@@ -174,10 +176,11 @@ CHANGELOG.md                   change history and feature implementation flow
 2. Match columns by normalised header name (repeated names by occurrence; untitled columns by order); without a header on both sides, by column letter.
 3. Choose an identifying column (reference designator → item number → part number → MPN) that is filled, unique and not just line numbers.
 4. Align rows like lines in a text diff (longest common subsequence), then pair removed/added rows with the same identifier or mostly equal values as "changed".
+5. Rate each change (`Diff\ChangeClassifier`): manufacturer and part-number columns (Manufacturer / Manufacturer PN, Alt Mfg n / Alt Mfg n PN, MFG / MFG P/N, MPN) are paired into approved-part slots, and a row's approved parts are compared **as a set, by part number** (exact, then ignoring packaging suffixes such as `-T`, `#PBF`, `#TPBF`). Removed approved part / replaced main part → *Important*, new alternate → *Review*, same parts reordered or renamed → *Minor*. Other columns are rated by header name (designator, quantity, part number → *Important*; library name, cost, distributor → *Minor*; the rest → *Review*). The rules are constants at the top of `ChangeClassifier.php`.
 
 **Sources** (`Source\*`): the active folder/file per side is stored in the PHP session. Uploads and URL downloads go to a workspace container in `%TEMP%` (or the app data folder when installed), deleted after 24 h.
 
-**Installed app** (`installer/src`): `FolderCompare.exe` starts the bundled `php.exe -S 127.0.0.1:47815` hidden, sets `FOLDER_COMPARE_DESKTOP=1` and `FOLDER_COMPARE_DATA`, opens Edge in app mode (or the default browser) and shows the tray icon. A second launch only reopens the window.
+**Installed app** (`installer/src`): `FolderCompare.exe` starts the bundled `php.exe -S 127.0.0.1:47815` hidden, sets `FOLDER_COMPARE_DESKTOP=1` and `FOLDER_COMPARE_DATA`, opens Edge in app mode (or the default browser) and shows the tray icon. A second launch only reopens the window. OPcache gets a private `opcache.cache_id` per installation (no file cache — it created paths over Windows' 260-character limit); setup and uninstall delete over-long paths with the `\\?\` prefix.
 
 ---
 
@@ -205,7 +208,7 @@ Installed app: create `%LOCALAPPDATA%\FolderCompare\config.php` returning only t
 ## 8. Building and releasing the installer
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 1.0.2
+powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version x.y.z
 ```
 
 The script: stages the app with production dependencies → copies a trimmed PHP (7 extensions + Visual C++ runtime) → compiles `FolderCompare.exe` → **self-tests** the bundled PHP and app (extensions, demo compare, host check) → packs everything into `installer\dist\FolderCompare-Setup.exe` (~16 MB).
@@ -215,8 +218,17 @@ Needs only PHP on the build PC; the C# compiler is part of Windows (.NET Framewo
 1. `composer test` passes.
 2. Add the version section to [CHANGELOG.md](CHANGELOG.md) (move items out of *Unreleased*).
 3. Update *Current version* at the top of this README.
-4. Build with the same `-Version`.
+4. Build with the same `-Version`. Close any running setup window first (it locks `installer\dist\FolderCompare-Setup.exe`).
 5. Install / update on a test PC, compare the demo folders, uninstall.
+6. The repository is **public**: check the changed files contain no customer names, job numbers or local paths.
+7. Commit, then push and publish (needs `gh auth login` as the repository owner):
+   ```powershell
+   git push origin main
+   gh release create vX.Y.Z installer\dist\FolderCompare-Setup.exe --title "Folder Compare X.Y.Z" --notes-file notes.md --target main
+   ```
+   The newest release is marked *Latest*, so https://github.com/nishanvaghani/folder-compare/releases/latest always serves it.
+
+Force pushes are never used. On the maintainer's PC Claude Code asks before every push, pull or `gh` command, refuses them when not logged in to GitHub as the owner, and blocks force pushes (`~/.claude/settings.json` and `~/.claude/hooks/github-guard.ps1`).
 
 ---
 
@@ -236,6 +248,8 @@ Needs only PHP on the build PC; the C# compiler is part of Windows (.NET Framewo
 |---|---|
 | "Windows protected your PC" when installing | More info → Run anyway (installer is not code-signed) |
 | "Folder Compare could not start" | open `%LOCALAPPDATA%\FolderCompare\logs\server.log`; quit via the tray icon and start again |
+| Update fails: "Please close Folder Compare and try again" (setup 1.0.1 / 1.0.2) | run the [latest setup](https://github.com/nishanvaghani/folder-compare/releases/latest) (1.0.3 or newer) — it removes the over-long cache folder and repairs the installation |
+| A change I expected is not listed in an Excel comparison | it was rated *Minor* and folded away: open "+ n minor changes", or use the **All changes** / **Minor only** filter |
 | A Dropbox folder shows *online-only* files | click *Download online-only files & compare*, or in Explorer right-click the folder → *Make available offline* |
 | "Path not found on this computer" | the path must exist on the PC running the app; check spelling or use upload / a link |
 | Excel shows a blue "different column layout" note | informational — columns were matched by header name |
