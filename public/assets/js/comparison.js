@@ -4,13 +4,18 @@
  */
 import {apiRequest} from './api.js';
 import {closeDiff, openDiff} from './diff-viewer.js';
+import {printFolderReport} from './report.js';
 import {isCopyable, state} from './state.js';
 import {$, el, emptyRow, formatDate, formatSize, showFailures, showMessage} from './utils.js';
 
 const STATUSES = ['same', 'different', 'missing', 'extra', 'offline'];
 
+/** Last folder comparison, for the printable report. */
+let lastComparison = null;
+
 export function initComparison() {
     $('compareBtn').addEventListener('click', () => compareFolders());
+    $('printFolderBtn').addEventListener('click', () => { if (lastComparison) printFolderReport(lastComparison); });
     $('copyBtn').addEventListener('click', copySelected);
     $('hydrateBtn').addEventListener('click', downloadOnlineOnly);
     $('selectAll').addEventListener('change', event => selectAll(event.target.checked));
@@ -33,6 +38,8 @@ export async function compareFolders({keepMessage = false} = {}) {
 
     try {
         const data = await apiRequest('compare.php');
+        lastComparison = data;
+        $('printFolderBtn').disabled = false;
         state.rows = data.files;
         state.selected = new Set(data.files.filter(isCopyable).map(file => file.path));
 
@@ -58,6 +65,8 @@ export async function compareFolders({keepMessage = false} = {}) {
 
 /** Clear results after a source changed. */
 export function resetComparison(message) {
+    lastComparison = null;
+    $('printFolderBtn').disabled = true;
     state.rows = [];
     state.selected.clear();
     closeDiff();

@@ -308,6 +308,9 @@ tr.row-different td, tr.row-missing td { background: #fffdf7; }
 .chip.xl-chip-changed.active { background: #ca8a04; }
 .xl-more { margin: 10px 0 0; }
 
+/* Diff viewer header buttons */
+.viewer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
 /* Change importance (ChangeClassifier) */
 .xl-levels { margin: 0 0 8px; font-size: 13px; color: #475569; }
 .txt-minor { color: #64748b; }

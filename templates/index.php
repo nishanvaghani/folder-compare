@@ -66,6 +66,7 @@ use App\View\View;
         <button id="compareBtn">↻ Compare folders</button>
         <button id="copyBtn" class="btn-success" disabled>Copy selected files</button>
         <a id="downloadBtn" class="btn-link btn-secondary" hidden href="#">⬇ Download CUSTOMER (.zip)</a>
+        <button id="printFolderBtn" class="btn-secondary" disabled title="Printable report of this folder comparison (print or save as PDF)">🖨 Print report</button>
     </div>
     <div id="message" class="message" role="status">Ready. Click “Compare folders” to start.</div>
     <ul id="failures" class="failures" hidden></ul>
@@ -131,7 +132,10 @@ use App\View\View;
                 <h2 id="diffFileName">File differences</h2>
                 <p class="muted">MASTER (source) compared with CUSTOMER (destination) · press Esc to close</p>
             </div>
-            <button class="btn-secondary" id="closeDiffBtn">Close viewer</button>
+            <div class="viewer-actions">
+                <button class="btn-secondary" id="printDiffBtn" disabled title="Printable report of these differences (print or save as PDF)">🖨 Print report</button>
+                <button class="btn-secondary" id="closeDiffBtn">Close viewer</button>
+            </div>
         </div>
         <div id="diffSummary" class="diff-summary"></div>
         <div class="diff-legend"><span class="legend-add">+ Added in CUSTOMER</span><span class="legend-remove">− Removed from CUSTOMER</span><span>Unchanged context</span></div>

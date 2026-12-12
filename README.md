@@ -4,7 +4,7 @@ Compare a **MASTER** folder with a **CUSTOMER** folder — or any two files — 
 
 Built for engineering / BOM work: Excel BOMs are compared **row by row** (matched by reference designator, columns matched by name), and PDF, Word, Gerber, images, ZIP and any other format show their real differences.
 
-- **Current version:** 1.1.0 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
+- **Current version:** 1.2.0 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
 - **Download (Windows):** [latest FolderCompare-Setup.exe](https://github.com/nishanvaghani/folder-compare/releases/latest) · **Source:** https://github.com/nishanvaghani/folder-compare
 
 ---
@@ -77,6 +77,14 @@ Choose **File A** (MASTER) and **File B** (CUSTOMER) by path, web link or upload
 - Filters: **Needs review** (default) / All changes / New / Removed / Changed / Minor only, *Show unchanged rows*, *Show all spreadsheet columns*; one tab per worksheet.
 - **Advanced** (bottom): the technical cell-by-cell list by cell address.
 
+### 🖨 Printing a change report
+Click **🖨 Print report** — in the diff viewer for one file, or in the toolbar after **Compare folders** for the whole folder. A report page opens; click **Print / Save as PDF** and choose a printer, or **Save as PDF** to keep a copy with the job.
+
+- **File report:** what was compared (names, locations, sizes, dates), a summary, then the changes grouped **Important → To review → Minor** (Excel), the changed lines (text, PDF, Word), the files inside an archive, or the images with their differences.
+- **Folder report:** both folders, the counts, missing/extra folders and every file that differs, grouped by status.
+- Every report shows the date, the app version, page numbers and a **sign-off box** (Reviewed by / Approved by / Date / Comments). Levels are printed as text, so black-and-white printers work too.
+- The bar at the top of the report (not printed) can leave out minor changes or add identical files. If nothing opens, allow pop-ups for Folder Compare.
+
 ---
 
 ## 3. Supported file formats
@@ -134,6 +142,7 @@ public/                        web root — the only folder served to browsers
     files.js                     "Compare two files" mode
     diff-viewer.js               diff panel: text, archive, image, binary
     excel-view.js                readable Excel row view
+    report.js                    printable change reports (with assets/css/report.css)
 templates/                     HTML templates (index, partials/source-card, partials/file-card)
 src/                           application code (namespace App\, PSR-4)
   Application.php              service container        bootstrap.php  shared entry point
@@ -217,7 +226,7 @@ Needs only PHP on the build PC; the C# compiler is part of Windows (.NET Framewo
 **Release checklist**
 1. `composer test` passes.
 2. Add the version section to [CHANGELOG.md](CHANGELOG.md) (move items out of *Unreleased*).
-3. Update *Current version* at the top of this README.
+3. Update *Current version* at the top of this README and `Application::VERSION` in `src/Application.php` (shown on printed reports).
 4. Build with the same `-Version`. Close any running setup window first (it locks `installer\dist\FolderCompare-Setup.exe`).
 5. Install / update on a test PC, compare the demo folders, uninstall.
 6. The repository is **public**: check the changed files contain no customer names, job numbers or local paths.

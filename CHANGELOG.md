@@ -27,6 +27,21 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 
 ## [Unreleased]
 
+_Nothing yet._
+
+---
+
+## [1.2.0] — 2026-12-12
+
+### Printable change reports (print or save as PDF)
+- **Type:** Added
+- **Why:** user request: a report that can be printed so people can easily see what changed.
+- **What:** **🖨 Print report** in the diff viewer (both modes) and in the folder toolbar opens a clean report page; the browser's print dialog prints it or saves it as PDF. File report: what was compared (names, locations, sizes, dates), summary boxes, then for Excel the rows grouped **Important → To review → Minor** (new/removed rows count as important) with plain-language details; for text/PDF/Word the changed lines; archive entries; images with the pixel-difference picture; binary summary. Folder report: both folders, counts, missing/extra folders, every non-identical file grouped by status. Every report: date/time, app version, "Page X of Y", a **sign-off box** (Reviewed by / Approved by / Date / Comments). Levels are written as text (IMPORTANT / REVIEW / MINOR) so they survive a black-and-white printer. A toolbar that is not printed toggles minor changes / identical files.
+- **How:** `report.js` builds the report as an HTML string from the result already on screen (no second request), every value HTML-escaped; `report.css` holds A4 print styles (repeating table headers, rows kept together, `@page` margin boxes for page numbers). `Application::VERSION` is passed to the page for the report header.
+- **Files:** `public/assets/js/report.js`, `public/assets/css/report.css`, `public/assets/js/diff-viewer.js`, `public/assets/js/comparison.js`, `public/assets/js/state.js`, `public/assets/js/main.js`, `templates/index.php`, `public/index.php`, `src/Application.php`, `public/assets/css/app.css`
+- **Verified:** reports printed to PDF with headless Edge and checked page by page: real customer BOM (3 pages, page numbers, sign-off), PDF drawing (1 page), demo folder comparison (2 pages). App page loads without JavaScript errors; 66 PHPUnit tests pass.
+- **Notes:** the report window is a pop-up; if the browser blocks it, the app asks to allow pop-ups.
+
 ### Documentation brought up to date
 - **Type:** Changed
 - **Why:** user request after the 1.1.0 release: README and related files still described the pre-release state (copy-only install, 58 tests, no publishing steps).
@@ -108,6 +123,8 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 1.0.3  installer update fix (over-long OPcache paths)
   │
 1.1.0  Excel: important / review / minor levels, approved parts compared as a set
+  │
+1.2.0  printable change reports (print / save as PDF) with sign-off box
 ```
 
 ---

@@ -8,14 +8,18 @@
  */
 import {apiRequest} from './api.js';
 import {renderExcel} from './excel-view.js';
+import {printFileReport} from './report.js';
 import {state} from './state.js';
 import {$, el, formatDate, formatSize} from './utils.js';
 
 let currentFile = null;
+/** What is on screen, for the printable report: {result, meta}. */
+let shown = null;
 
 /** @param {{onCopy: (path: string) => Promise<boolean>}} options */
 export function initDiffViewer({onCopy}) {
     $('closeDiffBtn').addEventListener('click', closeDiff);
+    $('printDiffBtn').addEventListener('click', () => { if (shown) printFileReport(shown.result, shown.meta); });
     $('copyDiffFile').addEventListener('click', async () => {
         if (currentFile && await onCopy(currentFile)) closeDiff();
     });
@@ -41,7 +45,7 @@ export async function openDiff(file) {
     showLoading(file, {allowCopy: true});
     try {
         const result = await apiRequest('diff.php', {file});
-        if (currentFile === file) renderResult(result); // ignore if another file was opened meanwhile
+        if (currentFile === file) renderResult(result, folderFileMeta(file)); // ignore if another file was opened meanwhile
     } catch (error) {
         if (currentFile === file) showError(error.message);
     }
@@ -52,7 +56,18 @@ export function showFileDiff(result) {
     currentFile = null;
     previewUrl = selectedFilePreview;
     showLoading(result.file, {allowCopy: false});
-    renderResult(result);
+    const side = info => ({name: info?.name || '', location: info?.path || info?.label || '', size: info?.size});
+    renderResult(result, {master: side(state.files.master), customer: side(state.files.customer)});
+}
+
+/** Report header data for a file of the compared folders. */
+function folderFileMeta(file) {
+    const row = state.rows.find(r => r.path === file) || {};
+    const folder = side => state.sources?.[side]?.path || state.sources?.[side]?.label || '';
+    return {
+        master: {name: file, location: folder('master'), size: row.source_size, modified: row.source_modified},
+        customer: {name: file, location: folder('customer'), size: row.destination_size, modified: row.destination_modified},
+    };
 }
 
 export function showLoading(title, {allowCopy}) {
@@ -61,6 +76,8 @@ export function showLoading(title, {allowCopy}) {
     $('diffFileName').textContent = title;
     $('diffSummary').textContent = '';
     $('copyDiffFile').hidden = !allowCopy;
+    shown = null;
+    $('printDiffBtn').disabled = true;
     setLegendVisible(false);
     $('diffContent').replaceChildren(note('Loading differences…'));
     viewer.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -71,7 +88,9 @@ export function showError(message) {
     $('diffContent').replaceChildren(el('p', {className: 'diff-note', textContent: message}));
 }
 
-function renderResult(result) {
+function renderResult(result, meta) {
+    shown = {result, meta};
+    $('printDiffBtn').disabled = false;
     const content = $('diffContent');
     content.replaceChildren();
     content.classList.toggle('is-excel', result.type === 'excel');

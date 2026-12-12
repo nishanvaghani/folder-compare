@@ -12,6 +12,7 @@ View::render('index', [
     'allowServerPaths' => $app->config->allowServerPaths,
     'appState' => [
         'csrf' => $app->csrf()->token(),
+        'version' => Application::VERSION,
         'sources' => $app->sources()->describe(),
         'files' => $app->fileSelection()->describe(),
         'allowServerPaths' => $app->config->allowServerPaths,

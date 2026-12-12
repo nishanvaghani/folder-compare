@@ -4,6 +4,8 @@
 export const state = {
     /** CSRF token sent with every API request. */
     csrf: '',
+    /** App version, shown on printed reports. */
+    version: '',
     /** Active sources per side: {master: {...}, customer: {...}} */
     sources: {},
     /** Rows returned by the last folder comparison. */

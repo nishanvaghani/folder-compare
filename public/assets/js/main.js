@@ -9,6 +9,7 @@ import {state} from './state.js';
 
 const initial = JSON.parse(document.getElementById('appState').textContent);
 state.csrf = initial.csrf;
+state.version = initial.version || '';
 state.sources = initial.sources;
 state.files = initial.files;
 
