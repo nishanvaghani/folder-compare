@@ -27,7 +27,13 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 
 ## [Unreleased]
 
-_Nothing yet._
+### CLAUDE.md coding guidelines
+- **Type:** Added
+- **Why:** user request: use the community "andrej-karpathy-skills" guidelines for AI-assisted work on this project.
+- **What:** `CLAUDE.md` in the project root (think before coding, simplicity first, surgical changes, goal-driven execution); loaded automatically by Claude Code.
+- **How:** copied unchanged from github.com/forrestchang/andrej-karpathy-skills (`CLAUDE.md`, main branch).
+- **Files:** `CLAUDE.md`, `CHANGELOG.md`
+- **Verified:** file reviewed before adding: guidelines text only, no commands.
 
 ---
 
