@@ -21,6 +21,13 @@ function card(side) {
     return document.querySelector(`.file-card[data-side="${side}"]`);
 }
 
+/** History "Compare again": select both saved file paths, then compare. */
+export async function compareSavedFiles(masterPath, customerPath) {
+    await runAction('master', 'Opening file…', {action: 'input', side: 'master', value: masterPath}, 'File A selected.');
+    await runAction('customer', 'Opening file…', {action: 'input', side: 'customer', value: customerPath}, 'File B selected.');
+    if (state.files.master?.path === masterPath && state.files.customer?.path === customerPath) await compareFiles();
+}
+
 function message(text, type = 'success') {
     const element = $('filesMessage');
     element.textContent = text;

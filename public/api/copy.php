@@ -15,5 +15,7 @@ $app = require dirname(__DIR__, 2) . '/src/bootstrap.php';
 
 Api::run($app, function (Application $app): array {
     [$source, $destination] = $app->sources()->roots(requireWritableDestination: true);
-    return $app->copier()->copy($source, $destination, Request::json()['files'] ?? null);
+    $result = $app->copier()->copy($source, $destination, Request::json()['files'] ?? null);
+    $app->historyRecorder()->copied($result);
+    return $result;
 });

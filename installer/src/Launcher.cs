@@ -377,7 +377,7 @@ namespace FolderCompare
             Installation.RemoveShortcuts();
             Installation.RemoveUninstallEntry();
 
-            // Remove app data except a user's own config.php (kept in case of reinstall).
+            // Remove app data except a user's own config.php and the comparison history (kept in case of reinstall).
             string data = Installation.DataDir;
             foreach (string dir in new[] { "workspaces", "sessions", "logs", "Demo" })
             {

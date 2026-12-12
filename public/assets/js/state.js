@@ -6,13 +6,15 @@ export const state = {
     csrf: '',
     /** App version, shown on printed reports. */
     version: '',
+    /** Name typed by the user; saved with every History entry. */
+    userName: '',
     /** Active sources per side: {master: {...}, customer: {...}} */
     sources: {},
     /** Rows returned by the last folder comparison. */
     rows: [],
     /** Files chosen for "Compare two files": {master: {...}|null, customer: {...}|null} */
     files: {master: null, customer: null},
-    /** Active mode: 'folders' | 'files' */
+    /** Active mode: 'folders' | 'files' | 'history' */
     mode: 'folders',
     /** Active status filter of the file table. */
     filter: 'all',

@@ -34,7 +34,10 @@ Api::run($app, function (Application $app): array {
         'input' => $controller->useFileInput($side(), (string) ($input['value'] ?? '')),
         'reset' => $controller->resetFile($side()),
         'swap' => $app->fileSelection()->swap(),
-        'diff' => ['diff' => $app->diff()->diffFiles(...$app->fileSelection()->both())],
+        'diff' => (static function () use ($app): array {
+            $diff = $app->diff()->diffFiles(...$app->fileSelection()->both());
+            return ['diff' => $diff, 'history_id' => $app->historyRecorder()->fileComparison($diff)];
+        })(),
         default => throw new AppException('Unknown action.'),
     };
 

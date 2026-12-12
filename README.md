@@ -4,7 +4,7 @@ Compare a **MASTER** folder with a **CUSTOMER** folder — or any two files — 
 
 Built for engineering / BOM work: Excel BOMs are compared **row by row** (matched by reference designator, columns matched by name), and PDF, Word, Gerber, images, ZIP and any other format show their real differences.
 
-- **Current version:** 1.2.0 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
+- **Current version:** 1.3.0 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
 - **Download (Windows):** [latest FolderCompare-Setup.exe](https://github.com/nishanvaghani/folder-compare/releases/latest) · **Source:** https://github.com/nishanvaghani/folder-compare
 
 ---
@@ -41,6 +41,7 @@ Built for engineering / BOM work: Excel BOMs are compared **row by row** (matche
 |---|---|
 | Program | `%LOCALAPPDATA%\Programs\FolderCompare` |
 | Data (demo folders, uploads, logs, own `config.php`) | `%LOCALAPPDATA%\FolderCompare` |
+| Comparison history (kept on update and uninstall) | `%LOCALAPPDATA%\FolderCompare\history` |
 | Server log | `%LOCALAPPDATA%\FolderCompare\logs\server.log` |
 
 ---
@@ -85,6 +86,20 @@ Click **🖨 Print report** — in the diff viewer for one file, or in the toolb
 - Every report shows the date, the app version, page numbers and a **sign-off box** (Reviewed by / Approved by / Date / Comments). Levels are printed as text, so black-and-white printers work too.
 - The bar at the top of the report (not printed) can leave out minor changes or add identical files. If nothing opens, allow pop-ups for Folder Compare.
 
+### 🕘 History
+Every comparison is saved automatically — nothing to click. Open the **🕘 History** tab to see them, newest first.
+
+- **Your name** (next to the tabs): type it once; it is remembered in this browser and saved with every comparison, so everyone can see who compared what. Without a name, the Windows user name is used.
+- **Search** by file or folder name, path, person or note; filter **📁 Folders** / **📄 Files**.
+- Each entry keeps: date and time, who and on which computer, both sides (path, or "Uploaded" / "Downloaded from …"), the result summary, the full result, **every file opened** with *View diff* (with its differences), **every copy** (which files, by whom, failures) and a **note**.
+- Click an entry to:
+  - **🔍 View** saved differences — even if the files have changed or been deleted since;
+  - **🖨 Print** the report again — it shows the original comparison date, the person and the note;
+  - **↻ Compare again** with the same folders or files (local paths only — uploads and downloads are not kept);
+  - add a **note** (e.g. "Approved by customer, ECO 123") or **delete** the entry.
+- The address of an open entry (`…#history/<id>`) can be bookmarked or sent to a colleague on the same server.
+- Kept for 365 days / 1000 entries (configurable). Very large results (over 5 MB) keep only their summary.
+
 ---
 
 ## 3. Supported file formats
@@ -116,7 +131,7 @@ Open http://localhost:8000. `test-data/` holds fictional demo folders (product *
 
 | Command | Does |
 |---|---|
-| `composer test` | run the PHPUnit suite (`tests/`, 66 tests) |
+| `composer test` | run the PHPUnit suite (`tests/`, 74 tests) |
 | `composer serve` | start the development server on port 8000 |
 | `composer demo-data` | regenerate `test-data/` (delete `test-data/MASTER` and `CUSTOMER` first) |
 | `installer\build.ps1 -Version x.y.z` | build the Windows installer (section 8) |
@@ -131,7 +146,7 @@ Conventions: PHP `declare(strict_types=1)`, one class per file under `src/` (nam
 config/config.php              settings (default folders, limits, security switches)
 public/                        web root — the only folder served to browsers
   index.php                    page
-  api/                         JSON endpoints: compare, diff, copy, source, files, download, file
+  api/                         JSON endpoints: compare, diff, copy, source, files, history, download, file
   assets/css/app.css           styles (sections numbered in the file header)
   assets/js/                   ES modules:
     main.js                      entry point, mode switch
@@ -143,6 +158,7 @@ public/                        web root — the only folder served to browsers
     diff-viewer.js               diff panel: text, archive, image, binary
     excel-view.js                readable Excel row view
     report.js                    printable change reports (with assets/css/report.css)
+    history.js                   History tab: list, search, details, reprint, compare again
 templates/                     HTML templates (index, partials/source-card, partials/file-card)
 src/                           application code (namespace App\, PSR-4)
   Application.php              service container        bootstrap.php  shared entry point
@@ -156,6 +172,7 @@ src/                           application code (namespace App\, PSR-4)
   Source/      SourceController, SourceManager, FileSelection, InputResolver,
                Side, FolderSource, SelectedFile
   Archive/     ZipExtractor (safe), ZipBuilder
+  History/     HistoryStore (entries on disk), HistoryRecorder (saves every comparison)
   Cloud/       CloudFileHydrator (Dropbox/OneDrive online-only files)
   Net/         UrlDownloader (SSRF-protected)
   Workspace/   temporary storage for uploads/downloads
@@ -187,6 +204,8 @@ CHANGELOG.md                   change history and feature implementation flow
 4. Align rows like lines in a text diff (longest common subsequence), then pair removed/added rows with the same identifier or mostly equal values as "changed".
 5. Rate each change (`Diff\ChangeClassifier`): manufacturer and part-number columns (Manufacturer / Manufacturer PN, Alt Mfg n / Alt Mfg n PN, MFG / MFG P/N, MPN) are paired into approved-part slots, and a row's approved parts are compared **as a set, by part number** (exact, then ignoring packaging suffixes such as `-T`, `#PBF`, `#TPBF`). Removed approved part / replaced main part → *Important*, new alternate → *Review*, same parts reordered or renamed → *Minor*. Other columns are rated by header name (designator, quantity, part number → *Important*; library name, cost, distributor → *Minor*; the rest → *Review*). The rules are constants at the top of `ChangeClassifier.php`.
 
+**History** (`History\*`): `api/compare.php`, `diff.php`, `copy.php` and `files.php` hand their result to `HistoryRecorder`, which never lets a failed save break a comparison. A folder comparison creates an entry and remembers its id in the session, so later *View diff* and *Copy* actions are added to that entry. `HistoryStore` writes two JSON files per entry — `<id>.json` (everything) and `<id>.meta.json` (small summary for the list and search) — atomically (temp file + rename), with a lock for updates, and removes entries beyond `history.max_days` / `history.max_entries`. The name comes from the `X-User-Name` header (typed in the page), otherwise the Windows user name.
+
 **Sources** (`Source\*`): the active folder/file per side is stored in the PHP session. Uploads and URL downloads go to a workspace container in `%TEMP%` (or the app data folder when installed), deleted after 24 h.
 
 **Installed app** (`installer/src`): `FolderCompare.exe` starts the bundled `php.exe -S 127.0.0.1:47815` hidden, sets `FOLDER_COMPARE_DESKTOP=1` and `FOLDER_COMPARE_DATA`, opens Edge in app mode (or the default browser) and shows the tray icon. A second launch only reopens the window. OPcache gets a private `opcache.cache_id` per installation (no file cache — it created paths over Windows' 260-character limit); setup and uninstall delete over-long paths with the `\\?\` prefix.
@@ -204,6 +223,7 @@ CHANGELOG.md                   change history and feature implementation flow
 | `allow_private_urls` | allow URL downloads from localhost / private networks |
 | `ignored_file_names` | files never compared or copied |
 | `workspace.dir`, `workspace.ttl` | where uploads/downloads are stored, and for how long |
+| `history.dir`, `history.max_days`, `history.max_entries`, `history.max_result_bytes` | where comparison history is kept (default `storage/history`; installed app: `%LOCALAPPDATA%\FolderCompare\history`), how long, how many, and the largest result saved in full |
 | `limits.*` | file sizes, copy count, text-diff size, Excel size / cells / changes shown |
 
 Installed app: create `%LOCALAPPDATA%\FolderCompare\config.php` returning only the settings to override, e.g.
@@ -247,7 +267,8 @@ Force pushes are never used. On the maintainer's PC Claude Code asks before ever
 - CSRF token on every request; browser-supplied paths are validated (no `..`, absolute paths or symlinks).
 - ZIP extraction blocks path traversal and ZIP bombs; URL downloads block private networks and re-check every redirect; file previews are sandboxed (CSP).
 - The installed app listens on `127.0.0.1` only and rejects requests with a foreign `Host` header.
-- There is **no login**: run it locally or behind your own authentication.
+- There is **no login**: run it locally or behind your own authentication. The name in History is typed by the user, so it is a label, not proof of identity. On a shared server everyone sees the same history, including the folder paths that were compared.
+- History is stored outside `public/` and is only read through `api/history.php` (CSRF-checked, entry ids validated).
 
 ---
 
@@ -262,4 +283,6 @@ Force pushes are never used. On the maintainer's PC Claude Code asks before ever
 | A Dropbox folder shows *online-only* files | click *Download online-only files & compare*, or in Explorer right-click the folder → *Make available offline* |
 | "Path not found on this computer" | the path must exist on the PC running the app; check spelling or use upload / a link |
 | Excel shows a blue "different column layout" note | informational — columns were matched by header name |
+| History entry says "only this summary is saved" | the result was larger than `history.max_result_bytes`; use **Compare again**, or raise the limit |
+| **Compare again** is greyed out | one side was an upload or a download, which are not kept — upload or download it again |
 | Development server: page shows "Dependencies are not installed" | run `composer install` |

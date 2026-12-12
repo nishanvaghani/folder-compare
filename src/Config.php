@@ -28,6 +28,10 @@ final class Config
         public readonly int $excelMaxBytes,
         public readonly int $excelMaxCells,
         public readonly int $excelMaxChanges,
+        public readonly string $historyDir = '',
+        public readonly int $historyMaxEntries = 1000,
+        public readonly int $historyMaxDays = 365,
+        public readonly int $historyMaxResultBytes = 5 * 1024 * 1024,
     ) {
     }
 
@@ -47,6 +51,7 @@ final class Config
     {
         $limits = $c['limits'] ?? [];
         $workspace = $c['workspace'] ?? [];
+        $history = $c['history'] ?? [];
 
         return new self(
             sourceFolder: (string) $c['source_folder'],
@@ -64,6 +69,10 @@ final class Config
             excelMaxBytes: (int) ($limits['excel_max_bytes'] ?? 25_000_000),
             excelMaxCells: (int) ($limits['excel_max_cells'] ?? 150_000),
             excelMaxChanges: (int) ($limits['excel_max_changes'] ?? 2000),
+            historyDir: (string) ($history['dir'] ?? dirname(__DIR__) . '/storage/history'),
+            historyMaxEntries: (int) ($history['max_entries'] ?? 1000),
+            historyMaxDays: (int) ($history['max_days'] ?? 365),
+            historyMaxResultBytes: (int) ($history['max_result_bytes'] ?? 5 * 1024 * 1024),
         );
     }
 }

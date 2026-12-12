@@ -3,7 +3,7 @@
    1. Tokens & base       5. Summary & notices     9. Diff viewer
    2. Layout              6. Filters               10. Excel diff table
    3. Buttons             7. File table            11. Responsive
-   4. Source cards        8. Badges
+   4. Source cards        8. Badges                12. History
    ========================================================================== */
 
 /* 1. Tokens & base ------------------------------------------------------- */
@@ -82,6 +82,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .mode-tab { background: none; color: #475569; padding: 9px 16px; border-radius: 7px; }
 .mode-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.mode-switch { align-items: center; flex-wrap: wrap; }
+.user-name { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 0 8px; font-size: 12px; color: #475569; }
+.user-name input { width: 150px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; font: inherit; }
+.btn-danger { background: var(--danger); }
 
 /* 4. Source cards -------------------------------------------------------- */
 .file-name { font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
@@ -333,6 +337,34 @@ tr.row-different td, tr.row-missing td { background: #fffdf7; }
 
 .xl-advanced { margin: 4px 14px 14px; font: 13px Inter, Arial, sans-serif; color: #475569; }
 .xl-advanced summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+
+/* 12. History ------------------------------------------------------------ */
+.history-table td { vertical-align: top; }
+.history-row { cursor: pointer; }
+.history-row:hover td, .history-row:focus td { background: #f1f5ff; }
+.history-row:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
+.history-what strong { overflow-wrap: anywhere; }
+.history-paths { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.section-heading > button { white-space: nowrap; }
+.history-type { font-size: 12px; white-space: nowrap; }
+.history-note-preview { margin-top: 3px; font-size: 12px; color: #92400e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+.history-badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.history-badge.ok { background: #dcfce7; color: #166534; }
+.history-badge.warn { background: #fef3c7; color: #92400e; }
+.history-badge.bad { background: #fee2e2; color: #991b1b; }
+#historyBody h3 { margin: 22px 0 8px; font-size: 15px; }
+#historyBody textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; resize: vertical; }
+.history-sources th { width: 110px; text-align: left; }
+.folder-path-text { overflow-wrap: anywhere; }
+.history-files { max-height: 380px; overflow: auto; }
+.history-files td.path { overflow-wrap: anywhere; font-family: var(--mono); font-size: 12px; }
+.history-list { margin: 0; padding-left: 18px; font-size: 13px; }
+.history-list li { margin: 6px 0; }
+.history-list .btn-small { padding: 4px 8px; margin-left: 4px; }
+.history-actions { margin-top: 18px; }
+.small { font-size: 12px; }
+.nowrap { white-space: nowrap; }
+.error-text { color: var(--danger); }
 
 /* 11. Responsive --------------------------------------------------------- */
 @media (max-width: 720px) {

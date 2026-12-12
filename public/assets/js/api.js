@@ -12,6 +12,8 @@ export async function apiRequest(endpoint, data = null, rawBody = null) {
         method: data || rawBody ? 'POST' : 'GET',
         headers: {'X-CSRF-TOKEN': state.csrf},
     };
+    // Name shown in History (typed by the user, kept in this browser). Encoded: headers are ASCII-only.
+    if (state.userName) options.headers['X-User-Name'] = encodeURIComponent(state.userName);
     if (rawBody) {
         options.headers['Content-Type'] = 'application/octet-stream';
         options.body = rawBody;

@@ -27,6 +27,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     {
         $settings = require dirname(__DIR__) . '/config/config.php';
         $settings['workspace']['dir'] = $this->tempDir();
+        $settings['history']['dir'] = $this->tempDir();
         return Config::fromArray(array_replace_recursive($settings, $overrides));
     }
 

@@ -40,6 +40,17 @@ $config = [
         'ttl' => 24 * 3600, // seconds before an unused workspace is deleted
     ],
 
+    // Comparison history (History tab). Must NOT be inside public/. On a shared server every
+    // user sees the same history; each entry records the name typed in the History tab.
+    'history' => [
+        'dir' => $dataDir !== null
+            ? $dataDir . DIRECTORY_SEPARATOR . 'history'
+            : $projectRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'history',
+        'max_entries'      => 1000,               // oldest entries beyond this are removed
+        'max_days'         => 365,                // entries older than this are removed
+        'max_result_bytes' => 5 * 1024 * 1024,    // larger results: only the summary is kept
+    ],
+
     'limits' => [
         'max_file_size'      => 500 * 1024 * 1024,  // largest file that can be copied/uploaded
         'max_copy_files'     => 1000,               // files per copy request

@@ -24,6 +24,23 @@ function card(side) {
     return document.querySelector(`.source-card[data-side="${side}"]`);
 }
 
+/**
+ * History "Compare again": set both sides from saved sources.
+ * A saved "Configured" side is restored with reset; any other side by its saved local path.
+ * Resolves true when both sides were set.
+ */
+export async function restoreFolderSources(saved) {
+    let ok = true;
+    for (const side of ['master', 'customer']) {
+        const source = saved[side] || {};
+        const payload = source.type === 'default' ? {action: 'reset', side} : {action: 'input', side, value: source.path};
+        await runTask(side, 'Opening saved folder…', async () => (await apiRequest('source.php', payload)).sources);
+        const now = state.sources[side] || {};
+        ok = ok && (source.type === 'default' ? now.type === 'default' : now.path === source.path);
+    }
+    return ok;
+}
+
 function initCard(cardElement) {
     const side = cardElement.dataset.side;
     const find = selector => cardElement.querySelector(selector);

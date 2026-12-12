@@ -20,6 +20,8 @@ use App\Diff\ImageDiff;
 use App\Diff\TextDiff;
 use App\Filesystem\FolderScanner;
 use App\Filesystem\IgnoreRules;
+use App\History\HistoryRecorder;
+use App\History\HistoryStore;
 use App\Http\Session;
 use App\Net\UrlDownloader;
 use App\Security\Csrf;
@@ -34,7 +36,7 @@ use App\Workspace\Workspace;
 final class Application
 {
     /** Shown in the page and on printed reports. Keep in step with CHANGELOG.md and installer\build.ps1 -Version. */
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
 
     /** @var array<string, object> */
     private array $instances = [];
@@ -97,6 +99,16 @@ final class Application
     public function sources(): SourceManager
     {
         return $this->shared(__FUNCTION__, fn () => new SourceManager($this->config, $this->session, $this->workspace()));
+    }
+
+    public function history(): HistoryStore
+    {
+        return $this->shared(__FUNCTION__, fn () => new HistoryStore($this->config));
+    }
+
+    public function historyRecorder(): HistoryRecorder
+    {
+        return $this->shared(__FUNCTION__, fn () => new HistoryRecorder($this));
     }
 
     public function fileSelection(): FileSelection

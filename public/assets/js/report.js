@@ -5,8 +5,10 @@
  * screen and opens it in a new window. The user prints it or chooses "Save as PDF" in the
  * print dialog. A small toolbar (not printed) toggles minor changes / identical files.
  *
- *   printFileReport(result, meta)  – one compared file (any format; Excel in detail)
- *   printFolderReport(data)        – a whole folder comparison
+ *   printFileReport(result, meta, context?)            – one compared file (any format; Excel in detail)
+ *   printFolderReport(data, sources?, context?)        – a whole folder comparison
+ *
+ * context (optional, used when reprinting from History): {comparedAt, user, computer, note}
  *
  * Every value is HTML-escaped: file contents and names are data, never markup.
  */
@@ -25,19 +27,22 @@ const LEVEL = {
  * @param {object} result  result of api/diff.php or api/files.php (type excel|text|archive|image|binary|identical)
  * @param {{mode: string, master: object, customer: object}} meta  what was compared (see sideInfo)
  */
-export function printFileReport(result, meta) {
-    openReport(fileReportHtml(result, meta));
+export function printFileReport(result, meta, context = null) {
+    openReport(fileReportHtml(result, meta, context));
 }
 
-/** @param {object} data  result of api/compare.php */
-export function printFolderReport(data) {
-    openReport(folderReportHtml(data));
+/**
+ * @param {object} data     result of api/compare.php
+ * @param {object} sources  {master, customer} as described by the server; defaults to the active sources
+ */
+export function printFolderReport(data, sources = state.sources, context = null) {
+    openReport(folderReportHtml(data, sources, context));
 }
 
 /** Complete report document (HTML string) for one compared file. */
-export function fileReportHtml(result, meta) {
+export function fileReportHtml(result, meta, context = null) {
     const body = [
-        header('File change report', result.file),
+        header('File change report', result.file, context),
         comparedTable(meta, 'File'),
         noticeBlock(result),
         fileBody(result),
@@ -49,12 +54,12 @@ export function fileReportHtml(result, meta) {
 }
 
 /** Complete report document (HTML string) for a folder comparison. */
-export function folderReportHtml(data) {
+export function folderReportHtml(data, sources = state.sources, context = null) {
     const s = data.summary;
     const changed = s.different + s.missing + s.extra + (s.offline || 0);
     const body = [
-        header('Folder change report', changed ? `${changed} file(s) need review` : 'Folders are in sync'),
-        comparedTable({master: sourceInfo('master'), customer: sourceInfo('customer')}, 'Folder'),
+        header('Folder change report', changed ? `${changed} file(s) need review` : 'Folders are in sync', context),
+        comparedTable({master: sourceInfo(sources?.master), customer: sourceInfo(sources?.customer)}, 'Folder'),
         summaryBoxes([
             ['Identical', s.same, 'same'], ['Different', s.different, 'high'], ['Missing in CUSTOMER', s.missing, 'medium'],
             ['Extra in CUSTOMER', s.extra, 'info'], ...(s.offline ? [['Online-only', s.offline, 'low']] : []),
@@ -106,10 +111,15 @@ function openReport(html) {
 
 /* ---------- common blocks ---------- */
 
-function header(title, subtitle) {
+function header(title, subtitle, context = null) {
+    const compared = context?.comparedAt
+        ? `<dt>Compared</dt><dd>${esc(new Date(context.comparedAt).toLocaleString())}</dd>` : '';
+    const by = context?.user ? `<dt>By</dt><dd>${esc(context.user)}${context.computer ? ` (${esc(context.computer)})` : ''}</dd>` : '';
+    const printed = context?.comparedAt ? 'Printed' : 'Date';
+    const note = context?.note ? `<p class="report-note"><b>Note:</b> ${esc(context.note)}</p>` : '';
     return `<header class="report-head">
-  <div><h1>${esc(title)}</h1><p class="subtitle">${esc(subtitle || '')}</p></div>
-  <dl><dt>Date</dt><dd>${esc(new Date().toLocaleString())}</dd><dt>Tool</dt><dd>Folder Compare ${esc(state.version || '')}</dd></dl>
+  <div><h1>${esc(title)}</h1><p class="subtitle">${esc(subtitle || '')}</p>${note}</div>
+  <dl>${compared}${by}<dt>${printed}</dt><dd>${esc(new Date().toLocaleString())}</dd><dt>Tool</dt><dd>Folder Compare ${esc(state.version || '')}</dd></dl>
 </header>`;
 }
 
@@ -305,8 +315,8 @@ ${esc(result.hex?.differing_rows ?? 0)} differing 16-byte blocks</p>${strings}
 
 /* ---------- folder report ---------- */
 
-function sourceInfo(side) {
-    const s = state.sources?.[side] || {};
+function sourceInfo(source) {
+    const s = source || {};
     const location = s.path || s.label || '';
     return {name: location.split(/[\\/]/).filter(Boolean).pop() || s.label || '', location};
 }

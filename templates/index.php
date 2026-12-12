@@ -35,7 +35,52 @@ use App\View\View;
     <nav class="mode-switch" role="tablist" aria-label="Comparison mode">
         <button type="button" class="mode-tab active" data-mode="folders" role="tab">📁 Compare folders</button>
         <button type="button" class="mode-tab" data-mode="files" role="tab">📄 Compare two files</button>
+        <button type="button" class="mode-tab" data-mode="history" role="tab">🕘 History</button>
+        <label class="user-name" title="Saved with every comparison in History, so others can see who did it">
+            Your name <input type="text" id="userName" maxlength="60" placeholder="Type your name" autocomplete="name">
+        </label>
     </nav>
+
+    <!-- ===================== History ===================== -->
+    <div id="historyMode" hidden>
+        <section class="panel" id="historyList">
+            <div class="section-heading">
+                <div>
+                    <h2>History</h2>
+                    <p class="muted">Every comparison is saved here automatically: what was compared, by whom, the result,
+                        files opened and files copied. Click a row for details, to print the report again or to compare again.</p>
+                </div>
+                <button type="button" class="btn-secondary" id="historyRefresh">↻ Refresh</button>
+            </div>
+            <div class="filters">
+                <input type="search" id="historySearch" placeholder="Search file, folder, person or note…" aria-label="Search history">
+                <div class="filter-chips" role="group" aria-label="Type filter">
+                    <button class="chip active" data-history-filter="">All</button>
+                    <button class="chip" data-history-filter="folders">📁 Folders</button>
+                    <button class="chip" data-history-filter="files">📄 Files</button>
+                </div>
+                <span id="historyCount" class="muted small"></span>
+            </div>
+            <div class="table-wrap">
+                <table class="history-table">
+                    <thead><tr><th>When</th><th>Type</th><th>What was compared</th><th>Result</th><th>By</th></tr></thead>
+                    <tbody id="historyRows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="toolbar"><button type="button" class="btn-secondary" id="historyMore" hidden>Show more</button></div>
+        </section>
+
+        <section class="panel" id="historyDetail" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2 id="historyTitle"></h2>
+                    <p class="muted" id="historyMeta"></p>
+                </div>
+                <button type="button" class="btn-secondary" id="historyBack">← Back to list</button>
+            </div>
+            <div id="historyBody"></div>
+        </section>
+    </div>
 
     <!-- ===================== Single-file comparison ===================== -->
     <div id="filesMode" hidden>

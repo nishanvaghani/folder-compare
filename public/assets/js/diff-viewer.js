@@ -19,7 +19,7 @@ let shown = null;
 /** @param {{onCopy: (path: string) => Promise<boolean>}} options */
 export function initDiffViewer({onCopy}) {
     $('closeDiffBtn').addEventListener('click', closeDiff);
-    $('printDiffBtn').addEventListener('click', () => { if (shown) printFileReport(shown.result, shown.meta); });
+    $('printDiffBtn').addEventListener('click', () => { if (shown) printFileReport(shown.result, shown.meta, shown.context); });
     $('copyDiffFile').addEventListener('click', async () => {
         if (currentFile && await onCopy(currentFile)) closeDiff();
     });
@@ -60,6 +60,17 @@ export function showFileDiff(result) {
     renderResult(result, {master: side(state.files.master), customer: side(state.files.customer)});
 }
 
+/**
+ * History: show a result saved earlier. The files themselves may no longer exist, so
+ * copying is off and image previews are replaced by a note.
+ */
+export function showSavedDiff(title, result, meta, context) {
+    currentFile = null;
+    previewUrl = null;
+    showLoading(title, {allowCopy: false});
+    renderResult(result, meta, context);
+}
+
 /** Report header data for a file of the compared folders. */
 function folderFileMeta(file) {
     const row = state.rows.find(r => r.path === file) || {};
@@ -88,8 +99,8 @@ export function showError(message) {
     $('diffContent').replaceChildren(el('p', {className: 'diff-note', textContent: message}));
 }
 
-function renderResult(result, meta) {
-    shown = {result, meta};
+function renderResult(result, meta, context = null) {
+    shown = {result, meta, context};
     $('printDiffBtn').disabled = false;
     const content = $('diffContent');
     content.replaceChildren();
@@ -208,6 +219,11 @@ function renderImage(result, content) {
     const dims = info => `${info.width} × ${info.height}px · ${formatSize(info.size)}`;
     $('diffSummary').textContent = `MASTER ${dims(master)} · CUSTOMER ${dims(customer)}` +
         (master.width !== customer.width || master.height !== customer.height ? ' · dimensions differ' : '');
+    if (!previewUrl) {
+        content.append(note('Saved from History: image sizes are shown above. Images themselves are not stored; ' +
+            'use “Compare again” to see them side by side.'));
+        return;
+    }
 
     const figure = (label, side) => el('figure', {className: 'image-figure'},
         el('figcaption', {textContent: label}),

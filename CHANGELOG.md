@@ -31,6 +31,19 @@ _Nothing yet._
 
 ---
 
+## [1.3.0] — 2026-12-12
+
+### Comparison history
+- **Type:** Added
+- **Why:** user request: a history that is easy for every user and stores enough information to look back at what was compared, by whom, and what was found.
+- **What:** a **🕘 History** tab. Every folder and file comparison is saved automatically with date/time, person (name typed once in **Your name**, else the Windows user) and computer, both sides (path or upload/download label, size), the result summary and the full result. Files opened with *View diff* during a folder comparison and every *Copy* (files, person, failures) are added to that comparison's entry. The list is searchable (file, folder, path, person, note) and filterable (Folders / Files). An entry shows what was compared, the result, the files that need review, the files opened and copied, and a note field; it can **View** saved differences (works after the files changed or were deleted), **Print** the report again (with the original date, person and note), **Compare again** (local paths), or be deleted. `#history/<id>` links open an entry directly.
+- **How:** `History\HistoryStore` keeps one `<id>.json` (full entry) and one `<id>.meta.json` (list summary + search text) per entry, written atomically, updates under a lock file, ids validated by pattern (no path input from the browser), pruned by age/count on each new entry. `History\HistoryRecorder` is called by `api/compare.php`, `diff.php`, `copy.php`, `files.php`; it stores the current folder-comparison id in the session and never lets a history error break a comparison (logged instead). Results larger than `history.max_result_bytes` keep only the summary. New `api/history.php` (list / get / note / delete). Frontend `history.js`; `report.js` accepts saved sources and a context (compared date, person, note); `diff-viewer.js` can show a saved result read-only (images: sizes only, as image files are not stored). Installed app: history in `%LOCALAPPDATA%\FolderCompare\history`, kept on update and uninstall.
+- **Files:** `src/History/HistoryStore.php`, `src/History/HistoryRecorder.php`, `public/api/history.php`, `public/api/compare.php`, `public/api/diff.php`, `public/api/copy.php`, `public/api/files.php`, `src/Config.php`, `config/config.php`, `src/Application.php`, `public/assets/js/history.js`, `public/assets/js/main.js`, `public/assets/js/api.js`, `public/assets/js/state.js`, `public/assets/js/diff-viewer.js`, `public/assets/js/report.js`, `public/assets/js/sources.js`, `public/assets/js/files.js`, `public/assets/css/app.css`, `public/assets/css/report.css`, `templates/index.php`, `installer/src/Launcher.cs`, `tests/History/HistoryTest.php`, `tests/TestCase.php`, `.gitignore`
+- **Verified:** 74 PHPUnit tests (8 new: create/list/search, note update, delete, pruning, invalid ids, recorder linking views and copies, large-result summary, Excel level summary, titles). Live API check on the demo data: compare → entry with name (incl. non-ASCII), View diff attached, note saved and searchable, invalid id and missing CSRF token rejected. Headless Edge screenshots of the list, a folder entry and a file entry; reprinted folder and Excel reports show the original date, person and note; no JavaScript errors.
+- **Notes:** the typed name is a label, not a login. Uploaded/downloaded sources cannot be compared again (their files are temporary). Bug found while testing and fixed before release: a note passed at creation was overwritten by the defaults.
+
+---
+
 ## [1.2.0] — 2026-12-12
 
 ### Printable change reports (print or save as PDF)
@@ -125,6 +138,8 @@ _Nothing yet._
 1.1.0  Excel: important / review / minor levels, approved parts compared as a set
   │
 1.2.0  printable change reports (print / save as PDF) with sign-off box
+  │
+1.3.0  History tab: every comparison saved (who, when, result, files opened/copied, note)
 ```
 
 ---

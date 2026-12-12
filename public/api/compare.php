@@ -14,5 +14,6 @@ $app = require dirname(__DIR__, 2) . '/src/bootstrap.php';
 
 Api::run($app, function (Application $app): array {
     [$source, $destination] = $app->sources()->roots();
-    return $app->comparator()->compare($source, $destination);
+    $result = $app->comparator()->compare($source, $destination);
+    return $result + ['history_id' => $app->historyRecorder()->folderComparison($result)];
 });
