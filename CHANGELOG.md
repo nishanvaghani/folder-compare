@@ -43,6 +43,13 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 - **Files:** `README.md`, `docs/screenshots/*.png`, `.github/workflows/tests.yml`, `LICENSE`, `composer.json`, `CHANGELOG.md`
 - **Verified:** `composer validate`; 74 tests pass locally; screenshots checked for private data. The workflow itself runs for the first time on the next push.
 
+### Documentation: how it works, problems solved
+- **Type:** Added
+- **Why:** user request: show the design thinking and problem solving behind the project, not only the features.
+- **What:** `docs/how-it-works.md`: architecture, folder comparison, viewer chain, Excel row view, change rating, history and the Windows app, each with a Mermaid diagram that GitHub renders, plus a table of security measures. `docs/problems-solved.md`: six real problems (unreadable BOM diffs, Dropbox online-only files, Excel 4.0 files, the failing update, the OPcache conflict, safe downloads), each with cause, fix and measured result. Linked from the README.
+- **How:** written from the code and the CHANGELOG; every number is taken from a recorded verification. Claims checked against the code (viewer extensions, CSP header, which security cases have automated tests).
+- **Files:** `docs/how-it-works.md`, `docs/problems-solved.md`, `README.md`, `CHANGELOG.md`
+
 ---
 
 ## [1.3.0] — 2026-12-12

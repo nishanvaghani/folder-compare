@@ -36,6 +36,7 @@ shows the changes that matter first, and produces a printable report for sign-of
 - **Format coverage with fallbacks:** a chain of viewers (Excel, then document text extraction, archive, image, text, binary). Each one hands over to the next if it cannot read the file, so every file shows a comparison. It includes a hand-written reader for the old binary Excel 2.x–4.0 format.
 - **Security:** CSRF tokens, path validation (no traversal or symlinks), downloads that block private networks and re-check every redirect, and ZIP extraction protected against path traversal and ZIP bombs.
 - **Windows packaging:** a C# installer and launcher bundle a trimmed PHP runtime. The build script tests the packaged app before producing the setup file.
+- **Read more:** [How it works](docs/how-it-works.md) (architecture and algorithms, with diagrams) · [Problems solved](docs/problems-solved.md) (real bugs: cause, fix, result).
 - **Tested:** 74 PHPUnit tests run on every push with GitHub Actions. The [CHANGELOG](CHANGELOG.md) records why, what, how and how it was verified for every feature.
 
 **Stack:** PHP 8.3 (no framework) · vanilla JavaScript ES modules (no build step) · PhpSpreadsheet · sebastian/diff · smalot/pdfparser · C# / .NET Framework (installer) · PHPUnit · GitHub Actions
