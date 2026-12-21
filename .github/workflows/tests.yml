@@ -1,0 +1,21 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  phpunit:
+    # Windows: the app targets Windows and the tests use Windows paths.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, fileinfo, gd, mbstring, openssl, zip
+
+      - run: composer install --no-interaction --no-progress
+
+      - run: vendor/bin/phpunit

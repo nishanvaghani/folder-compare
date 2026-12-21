@@ -1,11 +1,47 @@
 # Folder Compare
 
-Compare a **MASTER** folder with a **CUSTOMER** folder — or any two files — see exactly what changed inside every file, and copy selected files from MASTER to CUSTOMER.
+[![Tests](https://github.com/nishanvaghani/folder-compare/actions/workflows/tests.yml/badge.svg)](https://github.com/nishanvaghani/folder-compare/actions/workflows/tests.yml)
+[![Latest release](https://img.shields.io/github/v/release/nishanvaghani/folder-compare)](https://github.com/nishanvaghani/folder-compare/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![PHP 8.3](https://img.shields.io/badge/PHP-8.3-777BB4?logo=php&logoColor=white)
+![Windows](https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white)
 
-Built for engineering / BOM work: Excel BOMs are compared **row by row** (matched by reference designator, columns matched by name), and PDF, Word, Gerber, images, ZIP and any other format show their real differences.
+**See what really changed between two revisions of an engineering job: every file, every BOM line, in plain language.**
 
-- **Current version:** 1.3.0 — see [CHANGELOG.md](CHANGELOG.md) for the history of every feature and how it was implemented.
-- **Download (Windows):** [latest FolderCompare-Setup.exe](https://github.com/nishanvaghani/folder-compare/releases/latest) · **Source:** https://github.com/nishanvaghani/folder-compare
+In electronics manufacturing a customer regularly sends a new revision of a job: BOM spreadsheets, Gerbers, drawings,
+work instructions, machine programs. Finding what actually changed is slow, and a plain file diff is useless on Excel,
+where one inserted line or one moved column makes everything look different. Folder Compare compares the two revisions,
+shows the changes that matter first, and produces a printable report for sign-off.
+
+![Excel BOM comparison: changes rated Important, Review and Minor](docs/screenshots/excel-changes.png)
+
+## What it does
+
+- **Compares two folders or two files** from a local or network path, a Dropbox / OneDrive folder, an uploaded folder or ZIP, or a web link.
+- **Reads Excel BOMs like an engineer:** rows matched by reference designator, columns matched by header name, and every change rated **Important / Review / Minor**. Approved parts are compared as a set by part number, so reordered alternates or packaging suffixes (`-T`, `#PBF`) are not reported as real changes.
+- **Shows real differences in any format:** PDF, Word, RTF, Gerber and text line by line, images pixel by pixel, files inside ZIPs, and a byte view for anything else.
+- **Prints a change report** (or saves it as PDF) with a sign-off box.
+- **Keeps a history** of every comparison: who, when, the result, the files opened and copied, and notes.
+- **Copies** selected files from MASTER to CUSTOMER, checked by SHA-256.
+- **Installs in one click on Windows**, with no PHP and no administrator rights needed.
+
+| Folder comparison | Printed report | History |
+|---|---|---|
+| ![Folder comparison](docs/screenshots/folder-comparison.png) | ![Printed change report](docs/screenshots/printed-report.png) | ![History](docs/screenshots/history.png) |
+
+## Engineering highlights
+
+- **Excel row alignment:** rows are aligned with a longest-common-subsequence algorithm (like a text diff), then removed and added rows are paired as "changed" by identifier or similarity. Header rows are detected automatically and columns are matched by name, so an inserted column does not shift every value. On a real customer BOM this turned 547 cell differences into the 2 rows that really changed. See [How it works](#6-how-it-works).
+- **Change rating:** `ChangeClassifier` groups manufacturer and part-number columns into approved-part slots and compares them as a set, normalising packaging suffixes. On a real customer BOM revision, 13 changed rows were sorted into 3 important, 8 to review and 2 minor.
+- **Format coverage with fallbacks:** a chain of viewers (Excel, then document text extraction, archive, image, text, binary). Each one hands over to the next if it cannot read the file, so every file shows a comparison. It includes a hand-written reader for the old binary Excel 2.x–4.0 format.
+- **Security:** CSRF tokens, path validation (no traversal or symlinks), downloads that block private networks and re-check every redirect, and ZIP extraction protected against path traversal and ZIP bombs.
+- **Windows packaging:** a C# installer and launcher bundle a trimmed PHP runtime. The build script tests the packaged app before producing the setup file.
+- **Tested:** 74 PHPUnit tests run on every push with GitHub Actions. The [CHANGELOG](CHANGELOG.md) records why, what, how and how it was verified for every feature.
+
+**Stack:** PHP 8.3 (no framework) · vanilla JavaScript ES modules (no build step) · PhpSpreadsheet · sebastian/diff · smalot/pdfparser · C# / .NET Framework (installer) · PHPUnit · GitHub Actions
+
+- **Download (Windows):** [latest FolderCompare-Setup.exe](https://github.com/nishanvaghani/folder-compare/releases/latest)
+- **Current version:** 1.3.0. See [CHANGELOG.md](CHANGELOG.md) for how every feature was built.
 
 ---
 

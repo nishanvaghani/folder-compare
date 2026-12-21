@@ -35,6 +35,14 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 - **Files:** `CLAUDE.md`, `CHANGELOG.md`
 - **Verified:** file reviewed before adding: guidelines text only, no commands.
 
+### Project presentation: README, screenshots, CI, licence
+- **Type:** Added
+- **Why:** user request: make the repository understandable and attractive for recruiters and other visitors.
+- **What:** README opens with badges, the problem the tool solves, a screenshot, a feature list, three more screenshots and an "Engineering highlights" section, before the existing manual. Screenshots in `docs/screenshots/`. GitHub Actions runs the PHPUnit suite on every push and pull request. MIT licence (`LICENSE`, `composer.json`).
+- **How:** screenshots taken in headless Edge from the demo data only, served from a temporary drive letter (`X:`) with neutral user and computer names, so no local paths or names appear. CI runs on `windows-latest`, because the app targets Windows and the tests use Windows paths.
+- **Files:** `README.md`, `docs/screenshots/*.png`, `.github/workflows/tests.yml`, `LICENSE`, `composer.json`, `CHANGELOG.md`
+- **Verified:** `composer validate`; 74 tests pass locally; screenshots checked for private data. The workflow itself runs for the first time on the next push.
+
 ---
 
 ## [1.3.0] — 2026-12-12
