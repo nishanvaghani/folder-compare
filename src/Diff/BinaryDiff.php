@@ -17,6 +17,7 @@ final class BinaryDiff
 {
     private const STRINGS_MAX_BYTES = 30 * 1024 * 1024;  // scan limit for embedded text
     private const MIN_STRING_LENGTH = 4;
+    private const MAX_STRING_LINES = 20000;  // larger text runs make the line diff too slow
     private const ROW_BYTES = 16;
     private const MAX_HEX_ROWS = 64;
     private const CHUNK = 65536;
@@ -47,7 +48,9 @@ final class BinaryDiff
         if ($result['source_size'] <= self::STRINGS_MAX_BYTES && $result['destination_size'] <= self::STRINGS_MAX_BYTES) {
             $old = self::strings((string) file_get_contents($master));
             $new = self::strings((string) file_get_contents($customer));
-            if ($old !== '' || $new !== '') {
+            if (substr_count($old, "\n") > self::MAX_STRING_LINES || substr_count($new, "\n") > self::MAX_STRING_LINES) {
+                $result['notice'] ??= 'The files contain too much readable text to compare line by line; only the byte summary is shown.';
+            } elseif ($old !== '' || $new !== '') {
                 $result['strings_diff'] = $this->text->compareStrings($displayPath, $old, $new)['diff'];
             }
         }

@@ -129,11 +129,24 @@ final class SourceController
         }
 
         clearstatcache(true, $target);
-        if ($offset > 0 && (!is_file($target) || filesize($target) !== $offset)) {
+        $exists = is_file($target);
+        $existing = $exists ? (int) filesize($target) : 0;
+        if ($offset > $existing) {
             throw new AppException('Upload out of sync for ' . basename($relative) . '. Please retry.');
         }
 
-        $this->app->workspace()->recordUsage($upload['container'], strlen($data), $offset === 0 ? 1 : 0);
+        // A resent chunk (the first answer was lost) overwrites from $offset; count only new bytes.
+        $this->app->workspace()->recordUsage($upload['container'], max(0, $offset + strlen($data) - $existing), $exists ? 0 : 1);
+        if ($existing > $offset) {
+            $handle = fopen($target, 'r+');
+            $ok = $handle !== false && ftruncate($handle, $offset);
+            if ($handle !== false) {
+                fclose($handle);
+            }
+            if (!$ok) {
+                throw new AppException('Could not write uploaded data.');
+            }
+        }
         if (file_put_contents($target, $data, $offset === 0 ? 0 : FILE_APPEND) === false) {
             throw new AppException('Could not write uploaded data.');
         }
@@ -232,7 +245,8 @@ final class SourceController
 
     private function selectUploadedFile(Side $side, string $container): void
     {
-        $files = glob(Workspace::filesDir($container) . DIRECTORY_SEPARATOR . '*', GLOB_NOSORT) ?: [];
+        $dir = Workspace::filesDir($container);
+        $files = array_map(fn ($n) => $dir . DIRECTORY_SEPARATOR . $n, array_diff(scandir($dir) ?: [], ['.', '..'])); // glob('*') skips dotfiles
         $files = array_values(array_filter($files, 'is_file'));
         if (count($files) !== 1) {
             $this->app->workspace()->remove($container);

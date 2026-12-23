@@ -138,4 +138,18 @@ final class SheetRowDiffTest extends TestCase
 
         self::assertSame(self::col($result, 'Part Number'), $result['key_column']);
     }
+
+    public function testEquallySimilarRowsPairWithTheNearestOne(): void
+    {
+        $header = ['Designator', 'Value', 'Package'];
+        $old = [$header, ['R1', '10K', '0402']];
+        $new = [$header, ['R2', '10K', '0402'], ['R3', '10K', '0402']];
+
+        $result = (new SheetRowDiff())->compare('BOM', self::cells($old), self::cells($new));
+
+        $changed = self::rowsWithStatus($result, 'changed');
+        self::assertCount(1, $changed);
+        self::assertSame(2, $changed[0]['customer_row']);
+        self::assertSame(3, self::rowsWithStatus($result, 'added')[0]['customer_row']);
+    }
 }

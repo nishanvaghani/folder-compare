@@ -110,4 +110,21 @@ final class ChangeClassifierTest extends TestCase
 
         self::assertSame(ChangeClassifier::LOW, $result['level']);
     }
+
+    public function testManufacturerChangeIsMinorOnlyForKnownRenames(): void
+    {
+        $level = fn (string $from, string $to) => $this->classifier()->classify(
+            ['Manufacturer' => $from, 'Manufacturer PN' => 'ABC123'],
+            ['Manufacturer' => $to, 'Manufacturer PN' => 'ABC123'])['level'];
+
+        self::assertSame(ChangeClassifier::LOW, $level('Linear Technology', 'Analog Devices Inc.'));
+        self::assertSame(ChangeClassifier::LOW, $level('Texas Instruments', 'Texas Instruments Incorporated'));
+        self::assertSame(ChangeClassifier::MEDIUM, $level('Yageo', 'Vishay'), 'unrelated company with the same PN needs review');
+    }
+
+    public function testLeadingZerosAreNotNumberFormatting(): void
+    {
+        self::assertTrue(ChangeClassifier::sameText('4', '4.0'));
+        self::assertFalse(ChangeClassifier::sameText('00123', '123'));
+    }
 }

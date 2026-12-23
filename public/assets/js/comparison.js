@@ -100,6 +100,10 @@ function renderFolders(folders) {
         el('h2', {textContent: 'Folder structure'}),
         describe('Missing folders in destination', folders.missing),
         describe('Extra folders in destination', folders.extra),
+        ...[['MASTER', folders.unreadable?.source], ['CUSTOMER', folders.unreadable?.destination]]
+            .filter(([, items]) => items?.length)
+            .map(([side, items]) => el('p', {className: 'folder-warning',
+                textContent: `⚠ ${side} folders that could not be opened (their files were not compared): ${items.join(', ')}`})),
     );
 }
 
@@ -197,12 +201,20 @@ function updateSelectionState() {
 
 /* ---------- Copy ---------- */
 
+const COPY_BATCH = 500;
+
 /** Copy files after confirmation. Resolves true when every file was copied. */
 export async function copyFiles(paths, confirmText) {
     if (!confirm(confirmText)) return false;
     try {
         // roots_id: the server refuses the copy if the folders changed since this comparison.
-        const result = await apiRequest('copy.php', {files: paths, roots_id: lastComparison?.roots_id || ''});
+        const result = {copied: [], failed: []};
+        for (let i = 0; i < paths.length; i += COPY_BATCH) { // the server accepts max_copy_files (default 1000) per request
+            const part = await apiRequest('copy.php', {files: paths.slice(i, i + COPY_BATCH), roots_id: lastComparison?.roots_id || ''});
+            result.copied.push(...part.copied);
+            result.failed.push(...part.failed);
+        }
+        result.message = `${result.copied.length} file(s) copied successfully.`;
         if (result.failed.length) {
             showMessage(`${result.message} ${result.failed.length} file(s) failed:`, 'error');
         } else {

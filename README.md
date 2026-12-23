@@ -42,7 +42,7 @@ shows the changes that matter first, and produces a printable report for sign-of
 **Stack:** PHP 8.3 (no framework) · vanilla JavaScript ES modules (no build step) · PhpSpreadsheet · sebastian/diff · smalot/pdfparser · C# / .NET Framework (installer) · PHPUnit · GitHub Actions
 
 - **Download (Windows):** [latest FolderCompare-Setup.exe](https://github.com/nishanvaghani/folder-compare/releases/latest)
-- **Current version:** 1.3.1. See [CHANGELOG.md](CHANGELOG.md) for how every feature was built.
+- **Current version:** 1.3.2. See [CHANGELOG.md](CHANGELOG.md) for how every feature was built.
 
 ---
 

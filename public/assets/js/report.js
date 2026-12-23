@@ -27,8 +27,8 @@ const LEVEL = {
  * @param {object} result  result of api/diff.php or api/files.php (type excel|text|archive|image|binary|identical)
  * @param {{mode: string, master: object, customer: object}} meta  what was compared (see sideInfo)
  */
-export function printFileReport(result, meta, context = null) {
-    openReport(fileReportHtml(result, meta, context));
+export function printFileReport(result, meta, context = null, live = false) {
+    openReport(fileReportHtml(result, meta, context, live));
 }
 
 /**
@@ -40,12 +40,12 @@ export function printFolderReport(data, sources = state.sources, context = null)
 }
 
 /** Complete report document (HTML string) for one compared file. */
-export function fileReportHtml(result, meta, context = null) {
+export function fileReportHtml(result, meta, context = null, live = false) {
     const body = [
         header('File change report', result.file, context),
         comparedTable(meta, 'File'),
         noticeBlock(result),
-        fileBody(result),
+        fileBody(result, live),
         signOff(),
     ].join('');
     return reportDocument(`Change report – ${result.file}`, body, {
@@ -158,12 +158,12 @@ function signOff() {
 
 /* ---------- file report bodies ---------- */
 
-function fileBody(result) {
+function fileBody(result, live) {
     switch (result.type) {
         case 'excel': return excelBody(result);
         case 'text': return textBody(result);
         case 'archive': return archiveBody(result);
-        case 'image': return imageBody(result);
+        case 'image': return imageBody(result, live);
         case 'identical': return `<section><p class="ok">✔ The two files are byte-for-byte identical. Nothing to review.</p></section>`;
         default: return binaryBody(result);
     }
@@ -291,8 +291,12 @@ ${rows ? `<h2>Files inside the archive</h2><table class="grid"><thead><tr><th>Fi
         : '<p class="ok">Every file inside the archive is identical.</p>'}</section>`;
 }
 
-function imageBody(result) {
+/** live: the diff viewer is showing this result, so its pictures can be copied. Saved (History) entries have no pictures. */
+function imageBody(result, live) {
     const dims = i => `${i.width} × ${i.height}px, ${formatSize(i.size)}`;
+    if (!live) {
+        return `<section><p>MASTER ${esc(dims(result.master))} · CUSTOMER ${esc(dims(result.customer))}</p></section>`;
+    }
     const canvas = document.querySelector('.image-diff-canvas');
     const diff = canvas && canvas.width ? canvas.toDataURL('image/png') : '';
     const img = (label, side) => {

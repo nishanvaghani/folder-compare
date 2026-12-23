@@ -30,6 +30,10 @@ function card(side) {
  * Resolves true when both sides were set.
  */
 export async function restoreFolderSources(saved) {
+    if (state.sources.customer?.temporary &&
+        !confirm('Discard the uploaded CUSTOMER copy? Download it first if you copied files into it.')) {
+        return false;
+    }
     let ok = true;
     for (const side of ['master', 'customer']) {
         const source = saved[side] || {};

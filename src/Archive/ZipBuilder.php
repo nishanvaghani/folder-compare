@@ -34,14 +34,26 @@ final class ZipBuilder
         foreach ($contents['folders'] as $folder) {
             $zip->addEmptyDir($folder);
         }
+        $left = [];
         foreach ($contents['files'] as $relative => $info) {
             $relative = (string) $relative; // numeric names become int array keys
-            if ($info['offline']) {
-                continue; // cloud placeholder: content is not on this computer
+            $path = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+            if ($info['offline'] || !is_readable($path)) {
+                $left[] = $relative . ($info['offline'] ? '  (online-only: not downloaded to this computer)' : '  (could not be read)');
+                continue;
             }
-            $zip->addFile($root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative), $relative);
+            $zip->addFile($path, $relative);
         }
-        $zip->close();
+        foreach ($contents['unreadable'] as $folder) {
+            $left[] = $folder . '/  (folder could not be opened)';
+        }
+        if ($left) {
+            $zip->addFromString('_NOT-INCLUDED.txt', "These items are NOT in this ZIP:\r\n\r\n" . implode("\r\n", $left) . "\r\n");
+        }
+        if (!$zip->close()) {
+            @unlink($zipPath);
+            throw new AppException('Could not create the ZIP file (a file may be locked by another program).');
+        }
 
         return $zipPath;
     }

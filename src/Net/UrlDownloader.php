@@ -127,12 +127,19 @@ final class UrlDownloader
         }
         if (!$this->config->allowPrivateUrls) {
             foreach ($ips as $ip) {
-                if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) || self::isSharedOrBenchmark($ip)) {
                     throw new AppException('URLs pointing to localhost or private networks are blocked (see "allow_private_urls" in config/config.php).');
                 }
             }
         }
         return $ips[0];
+    }
+
+    /** 100.64.0.0/10 (carrier-grade NAT, Tailscale) and 198.18.0.0/15 (network testing): not covered by PHP's filters. */
+    public static function isSharedOrBenchmark(string $ip): bool
+    {
+        $long = ip2long($ip);
+        return $long !== false && (($long & 0xFFC00000) === 0x64400000 || ($long & 0xFFFE0000) === 0xC6120000);
     }
 
     private static function resolveRedirect(string $base, string $location): string

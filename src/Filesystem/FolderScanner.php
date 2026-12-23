@@ -15,6 +15,7 @@ use RecursiveIteratorIterator;
  *   [
  *     'files'   => ['sub/file.txt' => ['size' => int|null, 'modified' => int|null, 'offline' => bool], ...],
  *     'folders' => ['sub', 'sub/deeper', ...],
+ *     'unreadable' => ['sub/locked', ...],   // folders that could not be opened (contents left out)
  *   ]
  *
  * Paths use "/" separators. Symbolic links are skipped and ignored files left out.
@@ -28,12 +29,13 @@ final class FolderScanner
     }
 
     /**
-     * @return array{files: array<string, array{size: int|null, modified: int|null, offline: bool}>, folders: list<string>}
+     * @return array{files: array<string, array{size: int|null, modified: int|null, offline: bool}>, folders: list<string>, unreadable: list<string>}
      */
     public function scan(string $root): array
     {
         $files = [];
         $folders = [];
+        $unreadable = [];
 
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
@@ -51,6 +53,13 @@ final class FolderScanner
 
             if ($item->isDir()) {
                 $folders[] = $relative;
+                // CATCH_GET_CHILD skips folders it cannot open without telling anyone: note them.
+                $handle = @opendir($item->getPathname());
+                if ($handle === false) {
+                    $unreadable[] = $relative;
+                } else {
+                    closedir($handle);
+                }
                 continue;
             }
             if ($this->ignore->isIgnored($item->getFilename())) {
@@ -77,7 +86,9 @@ final class FolderScanner
         ksort($files, SORT_NATURAL | SORT_FLAG_CASE);
         sort($folders, SORT_NATURAL | SORT_FLAG_CASE);
 
-        return ['files' => $files, 'folders' => $folders];
+        sort($unreadable, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return ['files' => $files, 'folders' => $folders, 'unreadable' => $unreadable];
     }
 
     public static function isWindows(): bool

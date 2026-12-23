@@ -149,7 +149,9 @@ final class ChangeClassifier
                 $items[] = ['kind' => 'pn_variant', 'mfg' => $a['mfg'], 'old' => $b['pn'], 'new' => $a['pn'], 'level' => self::LOW];
             }
             if (self::mfgKey($b['mfg']) !== self::mfgKey($a['mfg'])) {
-                $items[] = ['kind' => 'mfg_renamed', 'pn' => $a['pn'], 'old' => $b['mfg'], 'new' => $a['mfg'], 'level' => self::LOW];
+                // Same part number under another manufacturer: minor only for a known rename / acquisition.
+                $items[] = ['kind' => 'mfg_renamed', 'pn' => $a['pn'], 'old' => $b['mfg'], 'new' => $a['mfg'],
+                    'level' => self::sameCompany($b['mfg'], $a['mfg']) ? self::LOW : self::MEDIUM];
             }
         }
         foreach ($before as $i => $b) {
@@ -253,11 +255,33 @@ final class ChangeClassifier
     /** Equal apart from capitalisation, spacing, punctuation or number formatting ("4" vs "4.0"). */
     public static function sameText(string $a, string $b): bool
     {
-        if (is_numeric($a) && is_numeric($b)) {
+        // "00123" vs "123" is a different part number, not number formatting.
+        if (is_numeric($a) && is_numeric($b) && !preg_match('/^0\d/', trim($a)) && !preg_match('/^0\d/', trim($b))) {
             return (float) $a === (float) $b;
         }
         $norm = fn (string $s) => trim(preg_replace('/[\s,;.]+/', ' ', strtolower($s)) ?? '');
         return $norm($a) === $norm($b);
+    }
+
+    /** Manufacturers that were renamed or bought (old name key => current name key). */
+    private const COMPANY_ALIASES = [
+        'intersil' => 'renesas', 'idt' => 'renesas', 'integrated device' => 'renesas',
+        'fairchild' => 'onsemi', 'on' => 'onsemi',
+        'linear' => 'analog devices', 'maxim' => 'analog devices', 'maxim integrated' => 'analog devices', 'adi' => 'analog devices',
+        'atmel' => 'microchip', 'micrel' => 'microchip', 'microsemi' => 'microchip',
+        'international rectifier' => 'infineon', 'ir' => 'infineon', 'cypress' => 'infineon',
+        'freescale' => 'nxp', 'ti' => 'texas instruments', 'st' => 'stmicroelectronics',
+    ];
+
+    /** Same company under another spelling, a shortened name or a known rename. */
+    public static function sameCompany(string $a, string $b): bool
+    {
+        $canon = fn (string $m) => self::COMPANY_ALIASES[self::mfgKey($m)] ?? self::mfgKey($m);
+        [$x, $y] = [$canon($a), $canon($b)];
+        if ($x === '' || $y === '') {
+            return false;
+        }
+        return $x === $y || str_contains(" $x ", " $y ") || str_contains(" $y ", " $x ");
     }
 
     public static function pnKey(string $pn): string

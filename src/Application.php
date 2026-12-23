@@ -36,7 +36,7 @@ use App\Workspace\Workspace;
 final class Application
 {
     /** Shown in the page and on printed reports. Keep in step with CHANGELOG.md and installer\build.ps1 -Version. */
-    public const VERSION = '1.3.1';
+    public const VERSION = '1.3.2';
 
     /** @var array<string, object> */
     private array $instances = [];

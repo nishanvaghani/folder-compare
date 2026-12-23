@@ -29,6 +29,7 @@ final class SheetRowDiff
 {
     private const HEADER_SCAN_ROWS = 30;
     private const PAIR_SIMILARITY = 0.5;
+    private const MAX_PAIRING_WORK = 250_000; // removed × added rows compared in one block
     private const MAX_ROWS_WITH_UNCHANGED = 5000;
 
     /** Identifying columns, best first (matched against normalised header names). */
@@ -341,7 +342,8 @@ final class SheetRowDiff
 
         $pairs = [];       // added row number => removed row number
         $usedAdded = [];
-        foreach ($removed as $oldNum) {
+        // shortcut: huge replaced blocks are shown as removed + added without pairing (keeps big sheets responsive).
+        foreach (count($removed) * count($added) > self::MAX_PAIRING_WORK ? [] : $removed as $oldNum) {
             $best = null;
             $bestScore = self::PAIR_SIMILARITY;
             foreach ($added as $newNum) {
@@ -349,7 +351,8 @@ final class SheetRowDiff
                     continue;
                 }
                 $score = self::similarity($old[$oldNum], $new[$newNum], $keyColumn);
-                if ($score >= $bestScore) {
+                // First candidate at the threshold wins; a later one only when strictly better (nearest row on ties).
+                if ($best === null ? $score >= $bestScore : $score > $bestScore) {
                     [$best, $bestScore] = [$newNum, $score];
                     if ($score >= 1.0) {
                         break;

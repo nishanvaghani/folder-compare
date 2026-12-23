@@ -31,6 +31,29 @@ _Nothing yet._
 
 ---
 
+## [1.3.2] — 2026-12-23
+
+### Remaining code-review fixes (11 items)
+- **Type:** Fixed / Security / Changed
+- **Why:** the rest of the full code review after 1.3.1 (two BOM-rule items and nine low-severity items).
+- **What / How:**
+  1. **Manufacturer change with the same part number** was always rated Minor. Now Minor only for the same company (spelling, suffix like "Inc.", or a known rename/acquisition: Intersil/IDT → Renesas, Linear/Maxim → Analog Devices, Atmel/Micrel/Microsemi → Microchip, Fairchild → onsemi, IR/Cypress → Infineon, Freescale → NXP); any other manufacturer → Review (`ChangeClassifier::sameCompany`).
+  2. **Leading zeros** (`00123` → `123`) were treated as number formatting (Minor); now a real change.
+  3. **Printing a saved image comparison from History** could include the pictures from the last image viewed. Pictures are only copied when printing from the open viewer; saved entries print sizes only.
+  4. **Very large, different binary files** could freeze the app: the readable-text diff is skipped above 20,000 text lines (a notice says so), and Excel row pairing is skipped for very large replaced blocks (rows shown as removed + added).
+  5. **Equally similar rows** paired with the last candidate; now the nearest (first) one.
+  6. **Folders that could not be opened** were skipped silently; the comparison now lists them under *Folder structure*.
+  7. **"Download CUSTOMER (.zip)"** ignored a failed ZIP write and left out online-only/unreadable files without telling: it now fails with a message, and adds `_NOT-INCLUDED.txt` listing what was left out.
+  8. **History → Compare again** discarded an uploaded CUSTOMER copy without asking; it now asks first (same question as Reset).
+  9. **Web-link downloads** also block 100.64.0.0/10 (carrier-grade NAT / Tailscale) and 198.18.0.0/15.
+  10. **Uploads:** a resent chunk (first answer lost) no longer fails with "out of sync" or counts twice toward the size limit; single-file upload of a name starting with a dot works.
+  11. **More than 1000 files** can be copied in one go (sent in batches of 500).
+- **Files:** `src/Diff/ChangeClassifier.php`, `src/Diff/SheetRowDiff.php`, `src/Diff/BinaryDiff.php`, `src/Filesystem/FolderScanner.php`, `src/Compare/FolderComparator.php`, `src/Archive/ZipBuilder.php`, `src/Net/UrlDownloader.php`, `src/Source/SourceController.php`, `public/assets/js/comparison.js`, `public/assets/js/report.js`, `public/assets/js/diff-viewer.js`, `public/assets/js/sources.js`, `src/Application.php`, tests: `tests/Diff/ChangeClassifierTest.php`, `tests/Diff/SheetRowDiffTest.php`, `tests/Net/UrlDownloaderTest.php`
+- **Verified:** 91 PHPUnit tests (4 new; they fail on the old code). Live server: comparison returns the unreadable-folder list; an upload with a resent chunk gives the correct file; a `.notes.txt` upload is accepted; ZIP download works.
+- **Notes:** not checked by an automated test: unreadable folders (needs Windows permission changes), the ZIP `_NOT-INCLUDED.txt` with online-only files, copy batching above 1000 files, and the History print / Compare-again confirm in a browser.
+
+---
+
 ## [1.3.1] — 2026-12-23
 
 ### Seven fixes from a full code review
@@ -192,6 +215,7 @@ _Nothing yet._
 1.3.0  History tab: every comparison saved (who, when, result, files opened/copied, note)
   │
 1.3.1  code-review fixes (copy safety, case-insensitive names, Host check), build.bat, docs and CI
+1.3.2  remaining review fixes (manufacturer rule, leading zeros, uploads, ZIP notice, large-file limits)
 ```
 
 ---

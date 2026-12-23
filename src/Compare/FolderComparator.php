@@ -101,6 +101,10 @@ final class FolderComparator
             'folders' => [
                 'missing' => $folderDiff($source['folders'], $destination['folders']),
                 'extra' => $folderDiff($destination['folders'], $source['folders']),
+                'unreadable' => [
+                    'source' => $source['unreadable'],
+                    'destination' => $destination['unreadable'],
+                ],
             ],
             'summary' => $summary,
             'stats' => [

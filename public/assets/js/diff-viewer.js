@@ -19,7 +19,7 @@ let shown = null;
 /** @param {{onCopy: (path: string) => Promise<boolean>}} options */
 export function initDiffViewer({onCopy}) {
     $('closeDiffBtn').addEventListener('click', closeDiff);
-    $('printDiffBtn').addEventListener('click', () => { if (shown) printFileReport(shown.result, shown.meta, shown.context); });
+    $('printDiffBtn').addEventListener('click', () => { if (shown) printFileReport(shown.result, shown.meta, shown.context, true); });
     $('copyDiffFile').addEventListener('click', async () => {
         if (currentFile && await onCopy(currentFile)) closeDiff();
     });
