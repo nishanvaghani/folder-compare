@@ -27,6 +27,14 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 
 ## [Unreleased]
 
+### One-click installer build (`build.bat`)
+- **Type:** Added
+- **Why:** user request: a file that builds a new setup `.exe` with the latest changes.
+- **What:** double-click `build.bat` → builds `installer\dist\FolderCompare-Setup.exe` and opens that folder; stops with a clear message if the build fails.
+- **How:** reads the version from `public const VERSION` in `src/Application.php` and passes it to `installer\build.ps1`, so the app and the setup can no longer get different version numbers (the script alone defaults to 1.0.0).
+- **Files:** `build.bat`, `README.md`, `CHANGELOG.md`
+- **Verified:** ran it: setup 1.3.0 built, self-test passed.
+
 ### CLAUDE.md coding guidelines
 - **Type:** Added
 - **Why:** user request: use the community "andrej-karpathy-skills" guidelines for AI-assisted work on this project.

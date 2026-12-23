@@ -171,7 +171,7 @@ Open http://localhost:8000. `test-data/` holds fictional demo folders (product *
 | `composer test` | run the PHPUnit suite (`tests/`, 74 tests) |
 | `composer serve` | start the development server on port 8000 |
 | `composer demo-data` | regenerate `test-data/` (delete `test-data/MASTER` and `CUSTOMER` first) |
-| `installer\build.ps1 -Version x.y.z` | build the Windows installer (section 8) |
+| `build.bat` (or `installer\build.ps1 -Version x.y.z`) | build the Windows installer (section 8) |
 
 Conventions: PHP `declare(strict_types=1)`, one class per file under `src/` (namespace `App\`), user-facing errors as `App\AppException`, JavaScript as ES modules without a build step. Record every change in [CHANGELOG.md](CHANGELOG.md).
 
@@ -272,6 +272,12 @@ Installed app: create `%LOCALAPPDATA%\FolderCompare\config.php` returning only t
 ---
 
 ## 8. Building and releasing the installer
+
+**Easiest:** double-click **`build.bat`** in the project folder. It reads the version from `src/Application.php`
+(`public const VERSION`), builds the setup file and opens `installer\dist`. To make a new version, change that one line
+first.
+
+Or run the script directly:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version x.y.z
