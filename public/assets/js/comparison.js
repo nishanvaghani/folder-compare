@@ -201,7 +201,8 @@ function updateSelectionState() {
 export async function copyFiles(paths, confirmText) {
     if (!confirm(confirmText)) return false;
     try {
-        const result = await apiRequest('copy.php', {files: paths});
+        // roots_id: the server refuses the copy if the folders changed since this comparison.
+        const result = await apiRequest('copy.php', {files: paths, roots_id: lastComparison?.roots_id || ''});
         if (result.failed.length) {
             showMessage(`${result.message} ${result.failed.length} file(s) failed:`, 'error');
         } else {

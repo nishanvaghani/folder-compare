@@ -168,4 +168,19 @@ final class DiffServiceTest extends TestCase
         self::assertStringContainsString('+part-A-rev2', $result['strings_diff']);
         self::assertSame(1, $result['hex']['differing_rows']);
     }
+
+    public function testWorksheetWithNumericNameIsComparedByRow(): void
+    {
+        $make = function (string $value): string {
+            $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $book->getActiveSheet()->setTitle('2024')->fromArray([['Ref', 'Qty'], ['R1', $value]]);
+            $dir = $this->tempDir();
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($dir . '/bom.xlsx');
+            return $dir;
+        };
+        $result = $this->service()->diff($make('1'), $make('2'), 'bom.xlsx');
+
+        self::assertSame('excel', $result['type'], $result['notice'] ?? '');
+        self::assertSame('2024', $result['sheets'][0]['name']);
+    }
 }

@@ -19,12 +19,10 @@ if (!is_file($autoload)) {
 }
 require_once $autoload;
 
-// Installed Windows app: the server listens on 127.0.0.1 only. Also refuse requests whose
-// Host header is not that address, so other web pages cannot reach it via DNS rebinding.
-if (getenv('FOLDER_COMPARE_DESKTOP') === '1' && PHP_SAPI === 'cli-server') {
-    $port = (string) ($_SERVER['SERVER_PORT'] ?? '');
-    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
-    if (!in_array($host, ["127.0.0.1:$port", "localhost:$port"], true)) {
+// Built-in PHP server (installed app, run.bat): refuse requests whose Host header is a domain name,
+// so other web pages cannot reach the local server via DNS rebinding.
+if (PHP_SAPI === 'cli-server') {
+    if (!\App\Http\Request::isTrustedHost((string) ($_SERVER['HTTP_HOST'] ?? ''))) {
         http_response_code(403);
         header('Content-Type: text/plain; charset=utf-8');
         exit("Forbidden\n");

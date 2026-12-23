@@ -41,6 +41,16 @@ final class Request
         return is_string($value) ? $value : null;
     }
 
+    /**
+     * Host header of a request to the built-in server: "localhost" or an IP address (any port).
+     * A DNS-rebinding page always sends its own domain name, so it is refused.
+     */
+    public static function isTrustedHost(string $host): bool
+    {
+        $name = strtolower((string) preg_replace('/:\d+$/', '', trim($host)));
+        return $name === 'localhost' || filter_var(trim($name, '[]'), FILTER_VALIDATE_IP) !== false;
+    }
+
     public static function header(string $name): string
     {
         $key = 'HTTP_' . strtoupper(str_replace('-', '_', $name));

@@ -27,6 +27,27 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 
 ## [Unreleased]
 
+_Nothing yet._
+
+---
+
+## [1.3.1] — 2026-12-23
+
+### Seven fixes from a full code review
+- **Type:** Fixed / Security
+- **Why:** a read-only review of the whole project (code-reviewer agent) found 18 issues; the 7 most serious were checked against the code and fixed.
+- **What / How:**
+  1. **Copy could write to the wrong folder.** An expired upload (deleted 24 h after creation, even while in use) silently fell back to the configured folder, so *Copy* could overwrite files there. Now `SourceManager::roots()` refuses a chosen source that is gone, touches temporary containers when used (expiry counts from last use), and `api/copy.php` only copies when the folders match the comparison (`roots_id` fingerprint returned by `api/compare.php`).
+  2. **Names differing only in capitals** (`Bom.csv` / `bom.csv`) showed as Missing + Extra, and copying overwrote the "extra" file. On Windows files and folders are now matched case-insensitively.
+  3. **Apache/XAMPP:** `.htaccess` also blocks `storage` (history), `installer`, `bin`, `docs`, `.git`, `.github`, `.claude`.
+  4. **DNS rebinding:** the `Host` check now applies to every request to the built-in PHP server (also `run.bat`), not only the installed app: `localhost` or an IP address only (`Request::isTrustedHost`).
+  5. **Worksheet named with digits only** (`2024`) broke the Excel view (int array key → TypeError); cast to string.
+  6. **File named with digits only** in the top folder could make the folder comparison fail; paths are always strings (`FolderComparator`, `ZipBuilder`, `CloudFileHydrator`).
+  7. **Uninstall from a copied exe** deleted the folder the exe ran from; it now refuses unless it runs from the real installation folder.
+- **Files:** `src/Source/SourceManager.php`, `public/api/compare.php`, `public/api/copy.php`, `public/assets/js/comparison.js`, `src/Compare/FolderComparator.php`, `src/Archive/ZipBuilder.php`, `src/Cloud/CloudFileHydrator.php`, `src/Diff/ExcelDiff.php`, `src/Http/Request.php`, `src/bootstrap.php`, `.htaccess`, `installer/src/Launcher.cs`, `src/Application.php`, tests: `tests/Compare/FolderComparatorTest.php`, `tests/Diff/DiffServiceTest.php`, `tests/Http/RequestTest.php`, `tests/Source/SourceManagerTest.php`, `tests/TestCase.php`
+- **Verified:** 87 PHPUnit tests (13 new); the new tests fail on the old code. Live server: a request with a foreign `Host` → 403, a normal one → 200; a copy with a stale `roots_id` is refused with a clear message. `Launcher.cs` compiles.
+- **Notes:** not yet fixed from the review: manufacturer change with the same part number rated Minor, leading zeros in part numbers rated Minor (both BOM-rule decisions), and 9 low-severity items.
+
 ### One-click installer build (`build.bat`)
 - **Type:** Added
 - **Why:** user request: a file that builds a new setup `.exe` with the latest changes.
@@ -169,6 +190,8 @@ Add an entry under **[Unreleased]** while working; when building a release, rena
 1.2.0  printable change reports (print / save as PDF) with sign-off box
   │
 1.3.0  History tab: every comparison saved (who, when, result, files opened/copied, note)
+  │
+1.3.1  code-review fixes (copy safety, case-insensitive names, Host check), build.bat, docs and CI
 ```
 
 ---

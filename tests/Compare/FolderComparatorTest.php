@@ -74,4 +74,32 @@ final class FolderComparatorTest extends TestCase
         self::assertCount(1, $result['failed']);
         self::assertSame(2, $this->comparator()->compare($master, $customer)['summary']['same']);
     }
+
+    public function testNamesDifferingOnlyInCaseAreTheSameFileOnWindows(): void
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            self::markTestSkipped('Windows file names ignore case.');
+        }
+        $master = $this->makeFolder(['Docs/Bom.csv' => 'new']);
+        $customer = $this->makeFolder(['docs/bom.csv' => 'old']);
+
+        $result = $this->comparator()->compare($master, $customer);
+
+        self::assertCount(1, $result['files'], 'must not show as Missing + Extra (copying would overwrite the "extra" file)');
+        self::assertSame('Docs/Bom.csv', $result['files'][0]['path']);
+        self::assertSame('different', $result['files'][0]['status']);
+        self::assertSame([], $result['folders']['missing']);
+        self::assertSame([], $result['folders']['extra']);
+    }
+
+    public function testNumericFileNamesStayStrings(): void
+    {
+        $master = $this->makeFolder(['2024' => 'abc', '7' => 'x']);
+        $customer = $this->makeFolder(['2024' => 'abd']);
+
+        $result = $this->comparator()->compare($master, $customer);
+
+        self::assertSame(['7', '2024'], array_column($result['files'], 'path'), 'strings, in natural order');
+        self::assertSame(['missing', 'different'], array_column($result['files'], 'status'));
+    }
 }

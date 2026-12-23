@@ -35,6 +35,7 @@ final class ZipBuilder
             $zip->addEmptyDir($folder);
         }
         foreach ($contents['files'] as $relative => $info) {
+            $relative = (string) $relative; // numeric names become int array keys
             if ($info['offline']) {
                 continue; // cloud placeholder: content is not on this computer
             }

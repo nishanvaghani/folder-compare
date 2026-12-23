@@ -42,7 +42,7 @@ shows the changes that matter first, and produces a printable report for sign-of
 **Stack:** PHP 8.3 (no framework) · vanilla JavaScript ES modules (no build step) · PhpSpreadsheet · sebastian/diff · smalot/pdfparser · C# / .NET Framework (installer) · PHPUnit · GitHub Actions
 
 - **Download (Windows):** [latest FolderCompare-Setup.exe](https://github.com/nishanvaghani/folder-compare/releases/latest)
-- **Current version:** 1.3.0. See [CHANGELOG.md](CHANGELOG.md) for how every feature was built.
+- **Current version:** 1.3.1. See [CHANGELOG.md](CHANGELOG.md) for how every feature was built.
 
 ---
 
@@ -309,7 +309,8 @@ Force pushes are never used. On the maintainer's PC Claude Code asks before ever
 - Only `public/` is web-accessible. With Apache/XAMPP point the virtual host at `public/`; the root `.htaccess` blocks private folders as a fallback.
 - CSRF token on every request; browser-supplied paths are validated (no `..`, absolute paths or symlinks).
 - ZIP extraction blocks path traversal and ZIP bombs; URL downloads block private networks and re-check every redirect; file previews are sandboxed (CSP).
-- The installed app listens on `127.0.0.1` only and rejects requests with a foreign `Host` header.
+- The installed app listens on `127.0.0.1` only. The built-in PHP server (installed app and `run.bat`) rejects requests whose `Host` header is a domain name rather than `localhost` or an IP address (DNS-rebinding protection).
+- **Copy** only writes to the folders that were compared: if a source changed or an upload expired since the comparison, the copy is refused.
 - There is **no login**: run it locally or behind your own authentication. The name in History is typed by the user, so it is a label, not proof of identity. On a shared server everyone sees the same history, including the folder paths that were compared.
 - History is stored outside `public/` and is only read through `api/history.php` (CSRF-checked, entry ids validated).
 

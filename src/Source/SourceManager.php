@@ -34,9 +34,20 @@ final class SourceManager
 
     public function active(Side $side): FolderSource
     {
-        $stored = $this->session->get(self::SOURCES_KEY, [])[$side->value] ?? null;
-        $source = is_array($stored) ? FolderSource::fromArray($stored) : null;
+        $source = $this->stored($side);
         return $source !== null && is_dir($source->root) ? $source : $this->default($side);
+    }
+
+    /** Fingerprint of the compared folders; copy.php refuses to write when the folders changed since. */
+    public static function rootsId(array $roots): string
+    {
+        return hash('sha256', implode("\0", $roots));
+    }
+
+    private function stored(Side $side): ?FolderSource
+    {
+        $stored = $this->session->get(self::SOURCES_KEY, [])[$side->value] ?? null;
+        return is_array($stored) ? FolderSource::fromArray($stored) : null;
     }
 
     /** Make $source the active source of $side; deletes the previous temporary copy. */
@@ -69,6 +80,21 @@ final class SourceManager
      */
     public function roots(bool $requireWritableDestination = false): array
     {
+        foreach (Side::cases() as $side) {
+            $stored = $this->stored($side);
+            if ($stored === null) {
+                continue;
+            }
+            // A chosen source that is gone (e.g. an expired upload) must not silently become the configured folder.
+            if (!is_dir($stored->root)) {
+                throw new AppException(strtoupper($side->value) . ' source "' . $stored->label . '" is no longer available '
+                    . '(uploads and downloads are removed after 24 hours without use). Choose the ' . strtoupper($side->value) . ' source again.');
+            }
+            if ($stored->container !== null) {
+                @touch($stored->container); // in use: postpone expiry
+            }
+        }
+
         $source = realpath($this->active(Side::Master)->root);
         $destination = realpath($this->active(Side::Customer)->root);
 

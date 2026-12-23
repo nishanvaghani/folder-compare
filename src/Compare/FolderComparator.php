@@ -30,17 +30,31 @@ final class FolderComparator
         $source = $this->scanner->scan($sourceRoot);
         $destination = $this->scanner->scan($destinationRoot);
 
-        $paths = array_unique(array_merge(array_keys($source['files']), array_keys($destination['files'])));
-        sort($paths, SORT_NATURAL | SORT_FLAG_CASE);
+        // Windows file names ignore case: Bom.csv and bom.csv are the same file, so they must pair up
+        // (otherwise "copy missing" would silently overwrite the "extra" one).
+        $caseInsensitive = PHP_OS_FAMILY === 'Windows';
+        $key = static fn (string $path): string => $caseInsensitive ? mb_strtolower($path) : $path;
+        $index = static function (array $files) use ($key): array {
+            $out = [];
+            foreach ($files as $path => $info) {
+                $path = (string) $path; // numeric names ("2024") become int array keys
+                $out[$key($path)] = ['path' => $path] + $info;
+            }
+            return $out;
+        };
+        $sourceFiles = $index($source['files']);
+        $destinationFiles = $index($destination['files']);
+        $keys = array_unique(array_merge(array_keys($sourceFiles), array_keys($destinationFiles)));
 
         $summary = array_fill_keys(array_map(fn (FileStatus $s) => $s->value, FileStatus::cases()), 0);
         $hashedBytes = 0;
         $offlineBytes = 0;
         $files = [];
 
-        foreach ($paths as $path) {
-            $src = $source['files'][$path] ?? null;
-            $dst = $destination['files'][$path] ?? null;
+        foreach ($keys as $k) {
+            $src = $sourceFiles[$k] ?? null;
+            $dst = $destinationFiles[$k] ?? null;
+            $path = $src['path'] ?? $dst['path'];
             $srcOffline = $src['offline'] ?? false;
             $dstOffline = $dst['offline'] ?? false;
 
@@ -56,10 +70,9 @@ final class FolderComparator
                 // Different sizes can never have identical content: no need to hash.
                 $status = FileStatus::Different;
             } else {
-                $osPath = str_replace('/', DIRECTORY_SEPARATOR, $path);
                 $same = FileHasher::equal(
-                    $sourceRoot . DIRECTORY_SEPARATOR . $osPath,
-                    $destinationRoot . DIRECTORY_SEPARATOR . $osPath,
+                    $sourceRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $src['path']),
+                    $destinationRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $dst['path']),
                 );
                 $hashedBytes += 2 * (int) $src['size'];
                 $status = $same ? FileStatus::Same : FileStatus::Different;
@@ -78,11 +91,16 @@ final class FolderComparator
             ];
         }
 
+        usort($files, static fn (array $a, array $b): int => strnatcasecmp($a['path'], $b['path']));
+        $folderDiff = static fn (array $a, array $b): array => array_values($caseInsensitive
+            ? array_udiff($a, $b, static fn ($x, $y): int => strcmp(mb_strtolower((string) $x), mb_strtolower((string) $y)))
+            : array_diff($a, $b));
+
         return [
             'files' => $files,
             'folders' => [
-                'missing' => array_values(array_diff($source['folders'], $destination['folders'])),
-                'extra' => array_values(array_diff($destination['folders'], $source['folders'])),
+                'missing' => $folderDiff($source['folders'], $destination['folders']),
+                'extra' => $folderDiff($destination['folders'], $source['folders']),
             ],
             'summary' => $summary,
             'stats' => [

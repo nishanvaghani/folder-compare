@@ -366,13 +366,26 @@ namespace FolderCompare
     {
         public static int Run(bool silent)
         {
+            // This deletes the folder the exe runs from: only ever do that for the real installation.
+            string installDir = Server.InstallDir;
+            if (!string.Equals(Path.GetFullPath(installDir).TrimEnd('\\'),
+                    Path.GetFullPath(Installation.DefaultInstallDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            {
+                if (!silent)
+                {
+                    MessageBox.Show("This copy of Folder Compare is not the installed program, so nothing was removed.\n" +
+                        "Use Settings > Apps > Folder Compare > Uninstall instead.", Installation.AppName,
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                return 1;
+            }
+
             if (!silent && MessageBox.Show("Remove Folder Compare from this computer?", Installation.AppName,
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return 1;
             }
 
-            string installDir = Server.InstallDir;
             Installation.StopRunning(installDir);
             Installation.RemoveShortcuts();
             Installation.RemoveUninstallEntry();

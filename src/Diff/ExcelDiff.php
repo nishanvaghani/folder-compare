@@ -108,7 +108,8 @@ final class ExcelDiff
         $rowDiff = new SheetRowDiff();
         $sheets = [];
         foreach (array_unique(array_merge($masterNames, $customerNames)) as $sheet) {
-            $sheets[] = $rowDiff->compare($sheet, $masterSheets[$sheet] ?? [], $customerSheets[$sheet] ?? []) + [
+            // (string): a sheet named "2024" is an int array key.
+            $sheets[] = $rowDiff->compare((string) $sheet, $masterSheets[$sheet] ?? [], $customerSheets[$sheet] ?? []) + [
                 'only_in' => !isset($masterSheets[$sheet]) ? 'customer' : (!isset($customerSheets[$sheet]) ? 'master' : null),
             ];
         }

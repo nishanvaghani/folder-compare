@@ -32,7 +32,7 @@ final class CloudFileHydrator
         foreach ($roots as $root) {
             foreach ($this->scanner->scan($root)['files'] as $relative => $info) {
                 if ($info['offline']) {
-                    $paths[] = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+                    $paths[] = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, (string) $relative);
                 }
             }
         }

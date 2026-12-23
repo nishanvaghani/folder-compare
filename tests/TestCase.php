@@ -53,7 +53,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     {
         $root = $this->tempDir();
         foreach ($files as $path => $content) {
-            $full = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path);
+            $full = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, (string) $path);
             if (!is_dir(dirname($full))) {
                 mkdir(dirname($full), 0700, true);
             }
